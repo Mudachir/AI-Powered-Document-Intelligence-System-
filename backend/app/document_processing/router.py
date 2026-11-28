@@ -2,28 +2,20 @@
 
 import csv
 import io
-from collections.abc import Mapping
 from pathlib import Path
-from types import MappingProxyType
 import zipfile
 
-
-SUPPORTED_FORMATS: Mapping[str, str] = MappingProxyType(
-    {
-        ".pdf": "pdf",
-        ".jpg": "jpeg",
-        ".jpeg": "jpeg",
-        ".png": "png",
-        ".tif": "tiff",
-        ".tiff": "tiff",
-        ".xlsx": "xlsx",
-        ".xls": "xls",
-        ".csv": "csv",
-    }
-)
+from app.config import DEFAULT_CONFIG, ProcessingConfig
 
 
-def detect_file_type(filename: str, content: bytes) -> dict[str, str | None]:
+SUPPORTED_FORMATS = DEFAULT_CONFIG.supported_formats
+
+
+def detect_file_type(
+    filename: str,
+    content: bytes,
+    config: ProcessingConfig = DEFAULT_CONFIG,
+) -> dict[str, str | None]:
     """Detect a format from its extension and preliminary content.
 
     Signatures do not prove integrity, and an XLS signature does not prove a
@@ -35,7 +27,7 @@ def detect_file_type(filename: str, content: bytes) -> dict[str, str | None]:
     if not content:
         return {"file_type": None, "status": "failed", "error": "Empty file"}
 
-    expected_type = SUPPORTED_FORMATS.get(extension)
+    expected_type = config.supported_formats.get(extension)
     if expected_type is None:
         return {
             "file_type": None,
@@ -64,12 +56,15 @@ def detect_file_type(filename: str, content: bytes) -> dict[str, str | None]:
         except zipfile.BadZipFile:
             detected_type = None
     elif expected_type == "csv":
-        for encoding in ("utf-8-sig", "utf-16", "cp1252"):
+        for encoding in config.csv_encodings:
             try:
                 text = content.decode(encoding)
                 if "\x00" in text or not text.strip():
                     continue
-                csv.Sniffer().sniff(text[:8192], delimiters=",;\t|")
+                csv.Sniffer().sniff(
+                    text[: config.csv_sample_size],
+                    delimiters=config.csv_delimiters,
+                )
                 detected_type = "csv"
                 break
             except (UnicodeError, csv.Error):

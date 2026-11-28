@@ -1,10 +1,12 @@
 """Test preliminary format detection, not full document integrity."""
 
 from pathlib import Path
+import operator
 import zipfile
 
 import pytest
 
+from app.config import DEFAULT_CONFIG, ProcessingConfig
 from app.document_processing.router import SUPPORTED_FORMATS, detect_file_type
 
 
@@ -145,3 +147,80 @@ def test_utf16_csv() -> None:
 def test_cp1252_csv() -> None:
     content = "name,city\nAndré,Montréal\n".encode("cp1252")
     assert detect_file_type("rows.csv", content)["status"] == "detected"
+
+
+def test_default_configuration_preserves_detection() -> None:
+    content = b"%PDF-1.7"
+
+    assert detect_file_type("report.pdf", content) == detect_file_type(
+        "report.pdf", content, config=DEFAULT_CONFIG
+    )
+    assert SUPPORTED_FORMATS is DEFAULT_CONFIG.supported_formats
+
+
+def test_custom_supported_formats() -> None:
+    custom_config = ProcessingConfig(supported_formats={".dat": "pdf"})
+
+    assert detect_file_type(
+        "report.dat", b"%PDF-1.7", config=custom_config
+    )["status"] == "detected"
+    assert detect_file_type("report.dat", b"%PDF-1.7")["status"] == "failed"
+    assert detect_file_type(
+        "report.pdf", b"%PDF-1.7", config=custom_config
+    )["error"] == "Unsupported file format"
+
+
+def test_custom_csv_encodings() -> None:
+    content = "name,amount\nA,1\nB,2\n".encode("utf-16")
+    utf16_config = ProcessingConfig(csv_encodings=("utf-16",))
+    utf8_config = ProcessingConfig(csv_encodings=("utf-8-sig",))
+
+    assert detect_file_type(
+        "rows.csv", content, config=utf16_config
+    )["status"] == "detected"
+    assert detect_file_type(
+        "rows.csv", content, config=utf8_config
+    )["status"] == "failed"
+
+
+def test_custom_csv_delimiters() -> None:
+    content = b"name;amount\nA;1\nB;2\n"
+    semicolon_config = ProcessingConfig(csv_delimiters=";")
+    comma_config = ProcessingConfig(csv_delimiters=",")
+
+    assert detect_file_type(
+        "rows.csv", content, config=semicolon_config
+    )["status"] == "detected"
+    assert detect_file_type(
+        "rows.csv", content, config=comma_config
+    )["status"] == "failed"
+
+
+def test_custom_csv_sample_size() -> None:
+    content = b"name,amount\nA,1\nB,2\n"
+    short_sample_config = ProcessingConfig(csv_sample_size=3)
+
+    assert detect_file_type("rows.csv", content)["status"] == "detected"
+    assert detect_file_type(
+        "rows.csv", content, config=short_sample_config
+    )["status"] == "failed"
+
+
+def test_existing_supported_formats_remains_readonly() -> None:
+    with pytest.raises(TypeError):
+        operator.setitem(SUPPORTED_FORMATS, ".txt", "txt")
+
+
+def test_custom_configuration_does_not_modify_default() -> None:
+    custom_config = ProcessingConfig(
+        supported_formats={".dat": "pdf"},
+        csv_encodings=("utf-16",),
+        csv_delimiters=";",
+        csv_sample_size=3,
+    )
+
+    assert custom_config.supported_formats != DEFAULT_CONFIG.supported_formats
+    assert ".dat" not in DEFAULT_CONFIG.supported_formats
+    assert DEFAULT_CONFIG.csv_encodings == ("utf-8-sig", "utf-16", "cp1252")
+    assert DEFAULT_CONFIG.csv_delimiters == ",;\t|"
+    assert DEFAULT_CONFIG.csv_sample_size == 8192

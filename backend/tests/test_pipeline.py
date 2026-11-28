@@ -2,6 +2,7 @@
 
 import uuid
 
+from app.config import ProcessingConfig
 from app.document_processing.pipeline import build_document_registry
 
 
@@ -66,3 +67,33 @@ def test_file_sizes_and_metadata_fields() -> None:
     assert entry["file_type"] == "pdf"
     assert entry["status"] == "detected"
     assert entry["error"] is None
+
+
+def test_registry_passes_custom_supported_formats() -> None:
+    custom_config = ProcessingConfig(supported_formats={".dat": "pdf"})
+
+    custom_entry = build_document_registry(
+        {"report.dat": b"%PDF-1.7"}, config=custom_config
+    )[0]
+    default_entry = build_document_registry({"report.dat": b"%PDF-1.7"})[0]
+
+    assert custom_entry["file_type"] == "pdf"
+    assert custom_entry["status"] == "detected"
+    assert default_entry["status"] == "failed"
+
+
+def test_registry_passes_custom_csv_settings() -> None:
+    content = "name;amount\nA;1\nB;2\n".encode("utf-16")
+    custom_config = ProcessingConfig(
+        csv_encodings=("utf-16",),
+        csv_delimiters=";",
+        csv_sample_size=8192,
+    )
+
+    entry = build_document_registry(
+        {"rows.csv": content}, config=custom_config
+    )[0]
+
+    assert entry["file_type"] == "csv"
+    assert entry["status"] == "detected"
+    assert entry["file_size_bytes"] == len(content)
