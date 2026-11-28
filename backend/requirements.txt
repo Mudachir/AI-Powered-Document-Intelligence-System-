@@ -1,2 +1,5 @@
 pydantic==2.14.2
 PyMuPDF==2.2
+numpy==2.4.6
+Pillow==11.3.0
+opencv-python-headless==5.0.0.93
