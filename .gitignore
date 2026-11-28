@@ -1,0 +1,42 @@
+# Local Colab development references
+/colab/
+
+# Python environments and generated files
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.ipynb_checkpoints/
+
+# Local secrets (keep the example file)
+.env
+.env.*
+!.env.example
+
+# Temporary and runtime files
+*.tmp
+*.temp
+*.swp
+*~
+*.log
+logs/
+uploads/
+outputs/
+
+# Frontend dependencies and build outputs
+node_modules/
+/frontend/build/
+/frontend/dist/
+/frontend/.next/
+/frontend/out/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
