@@ -2,15 +2,22 @@
 
 import json
 from decimal import Decimal
+from io import BytesIO
 from unittest.mock import Mock, patch
 
 import pandas as pd
+from pandas.testing import assert_frame_equal
 import pymupdf
 import pytest
+import xlwt
 
 from app.ai_extraction.gemini_client import GeminiResponse
 from app.ai_extraction.models import ExtractionMetrics, InvoiceExtractionResult
-from app.ai_extraction.pipeline import extract_document, extract_documents
+from app.ai_extraction.pipeline import (
+    extract_document,
+    extract_documents,
+    serialize_extraction_results,
+)
 from app.document_processing.models import (
     DocumentMetadata,
     DocumentResult,
@@ -304,6 +311,9 @@ def test_empty_batch_avoids_api_calls() -> None:
     client = _client()
     request = Mock()
     assert extract_documents([], client, request_fn=request) == []
+    assert serialize_extraction_results([]) == {
+        "total_documents": 0, "total_invoices": 0, "documents": [],
+    }
     client.models.count_tokens.assert_not_called()
     request.assert_not_called()
 
@@ -393,3 +403,139 @@ def test_real_task1_pdf_csv_batch_flows_directly_into_task2() -> None:
     assert results[0].invoices[0].sources[0].page_numbers == [1]
     assert results[1].invoices[0].sources[0].sheet_name == "records"
     assert request.call_count == 2
+
+
+def test_csv_xls_xlsx_headers_preserved_across_confirmed_chunks() -> None:
+    rows = [["invoice_number", "amount"]] + [
+        [f"INV-{number:04d}", f"{number}.00"] for number in range(1, 22)
+    ]
+    csv_content = ("\n".join(",".join(row) for row in rows) + "\n").encode()
+    with BytesIO() as buffer:
+        with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+            pd.DataFrame(rows).to_excel(
+                writer, index=False, header=False, sheet_name="Invoices"
+            )
+        xlsx_content = buffer.getvalue()
+    workbook = xlwt.Workbook()
+    sheet = workbook.add_sheet("Invoices")
+    for row_index, row in enumerate(rows):
+        for column_index, value in enumerate(row):
+            sheet.write(row_index, column_index, value)
+    with BytesIO() as buffer:
+        workbook.save(buffer)
+        xls_content = buffer.getvalue()
+
+    processed = process_batch({
+        "records.csv": csv_content,
+        "legacy.xls": xls_content,
+        "modern.xlsx": xlsx_content,
+    })
+    assert all(isinstance(item, TabularResult) for item in processed.documents)
+    assert all(item.status == ProcessingStatus.SUCCESS for item in processed.documents)
+    originals = {
+        item.document_id: {
+            name: frame.copy(deep=True) for name, frame in item.dataframes.items()
+        }
+        for item in processed.documents
+    }
+    confirmed_headers = {
+        item.document_id: set(item.dataframes) for item in processed.documents
+    }
+    request = Mock(side_effect=[
+        _response([{"invoice_number": f"INV-{index:04d}"}])
+        for index in range(1, 7)
+    ])
+    results = extract_documents(
+        processed.documents,
+        _client(),
+        header_sheets_by_document=confirmed_headers,
+        request_fn=request,
+    )
+
+    assert [item.file_type for item in results] == ["csv", "xls", "xlsx"]
+    assert all(item.status == ProcessingStatus.SUCCESS for item in results)
+    assert all(item.invoice_count == 2 for item in results)
+    assert request.call_count == 6
+    for document_index, (processed_item, extracted_item) in enumerate(
+        zip(processed.documents, results)
+    ):
+        sheet_name = next(iter(processed_item.dataframes))
+        assert extracted_item.invoices[0].sources[0].sheet_name == sheet_name
+        assert extracted_item.invoices[0].sources[0].row_start == 1
+        assert extracted_item.invoices[0].sources[0].row_end == 20
+        assert extracted_item.invoices[1].sources[0].row_start == 21
+        assert extracted_item.invoices[1].sources[0].row_end == 22
+        second_prompt = request.call_args_list[document_index * 2 + 1].kwargs["prompt"]
+        assert "Repeated column header (context only):\n" in second_prompt
+        assert "invoice_number,amount\n" in second_prompt
+        assert "INV-0021,21.00\n" in second_prompt
+        for name, frame in processed_item.dataframes.items():
+            assert_frame_equal(frame, originals[processed_item.document_id][name])
+
+
+def test_header_confirmation_is_specific_to_each_document() -> None:
+    headered = _table("headered.xlsx")
+    headerless = _table("headerless.xlsx")
+    headered.dataframes["Invoices"] = pd.DataFrame(
+        [["ID", "Amount"]] + [[f"INV-{number:04d}", "10"] for number in range(21)]
+    )
+    headerless.dataframes["Invoices"] = pd.DataFrame(
+        [[f"REC-{number:04d}", "10"] for number in range(22)]
+    )
+    request = Mock(return_value=_response([]))
+    extract_documents(
+        [headered, headerless],
+        _client(),
+        header_sheets_by_document={headered.document_id: {"Invoices"}},
+        request_fn=request,
+    )
+    assert request.call_count == 4
+    assert "Repeated column header (context only):" in (
+        request.call_args_list[1].kwargs["prompt"]
+    )
+    assert "Repeated column header (context only):" not in (
+        request.call_args_list[3].kwargs["prompt"]
+    )
+
+
+def test_chunk_budget_and_json_output_retain_all_result_statuses() -> None:
+    success = _document("complete.pdf")
+    partial = _table("partial.xlsx")
+    partial.dataframes["Invoices"] = pd.DataFrame(
+        [["ID", "Amount"]] + [[f"INV-{number:04d}", "10"] for number in range(21)]
+    )
+    empty = _document("non-invoice.pdf")
+    failed = _document("failed.pdf", status=ProcessingStatus.FAILED)
+    request = Mock(side_effect=[
+        _response([{"supplier_name": "Example Supplier", "total": None}]),
+        _response([{"invoice_number": "INV-002"}]),
+        _response([]),
+    ])
+    documents = [success, partial, empty, failed]
+    results = extract_documents(
+        documents, _client(), max_chunks=1, request_fn=request
+    )
+    payload = serialize_extraction_results(iter(results))
+
+    assert isinstance(results, list)
+    assert [item.status for item in results] == [
+        ProcessingStatus.SUCCESS,
+        ProcessingStatus.PARTIAL_SUCCESS,
+        ProcessingStatus.SUCCESS,
+        ProcessingStatus.FAILED,
+    ]
+    assert results[0].invoices[0].invoice_number is None
+    assert results[0].invoices[0].total is None
+    assert results[1].errors[0].error_code == "CHUNK_LIMIT"
+    assert results[2].invoice_count == 0
+    assert results[3].invoice_count == 0
+    assert request.call_count == 3
+    assert payload["total_documents"] == 4
+    assert payload["total_invoices"] == 2
+    assert [item["status"] for item in payload["documents"]] == [
+        "success", "partial_success", "success", "failed",
+    ]
+    assert [item["document_id"] for item in payload["documents"]] == [
+        document.document_id for document in documents
+    ]
+    assert json.loads(json.dumps(payload))["total_documents"] == 4

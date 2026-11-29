@@ -78,6 +78,10 @@ def test_custom_output_limit_and_default_model() -> None:
     assert call.kwargs["config"].max_output_tokens == 512
 
 
+def test_verified_default_output_limit() -> None:
+    assert GEMINI_MAX_OUTPUT_TOKENS == 16384
+
+
 def test_missing_usage_remains_null() -> None:
     client = MagicMock()
     client.models.generate_content.return_value = _response(usage=None)
@@ -111,6 +115,7 @@ def test_missing_candidates_is_incomplete() -> None:
     result = generate_gemini_response(client, "Extract")
     assert not result.success
     assert result.error.error_code == "GEMINI_INCOMPLETE_RESPONSE"
+    assert "UNKNOWN" in result.error.message
     assert result.error.recoverable
     assert result.metrics.failed_requests == 1
 
@@ -123,6 +128,7 @@ def test_truncated_response_is_incomplete() -> None:
     result = generate_gemini_response(client, "Extract")
     assert result.text is None
     assert result.error.error_code == "GEMINI_INCOMPLETE_RESPONSE"
+    assert "MAX_TOKENS" in result.error.message
     assert result.metrics.failed_requests == 1
 
 

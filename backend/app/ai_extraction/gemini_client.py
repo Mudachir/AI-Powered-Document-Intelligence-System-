@@ -15,7 +15,7 @@ from .models import ExtractionMetrics
 
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 GEMINI_TIMEOUT_MS = 120_000
-GEMINI_MAX_OUTPUT_TOKENS = 4096
+GEMINI_MAX_OUTPUT_TOKENS = 16384
 
 
 def initialize_gemini_client(api_key: str | None = None) -> genai.Client:
@@ -86,13 +86,18 @@ def generate_gemini_response(
         finish_reason = candidates[0].finish_reason if candidates else None
         if finish_reason != types.FinishReason.STOP:
             metrics.failed_requests = 1
+            reason = (
+                finish_reason.value
+                if isinstance(finish_reason, types.FinishReason)
+                else "UNKNOWN"
+            )
             return GeminiResponse(
                 text=None,
                 metrics=metrics,
                 error=ProcessingError(
                     error_code="GEMINI_INCOMPLETE_RESPONSE",
                     stage="ai_extraction",
-                    message="Gemini did not complete generation.",
+                    message=f"Gemini generation stopped: {reason}.",
                     recoverable=True,
                 ),
             )
