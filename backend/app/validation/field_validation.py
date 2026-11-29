@@ -84,9 +84,18 @@ def validate_invoice_fields(
     """Run all field-level validation rules."""
     if config is None:
         config = ValidationConfig()
-    issues = validate_required_fields(invoice, config) + validate_extraction_issues(invoice)
-    unique_issues = {}
-    for issue in issues:
-        key = (issue.code, issue.field, issue.line_item_index)
-        unique_issues[key] = issue
-    return list(unique_issues.values())
+    required_issues = validate_required_fields(invoice, config)
+    extraction_issues = validate_extraction_issues(invoice)
+    reported_missing = {
+        (issue.field, issue.line_item_index)
+        for issue in extraction_issues
+        if issue.code == ValidationIssueCode.MISSING_FIELD
+    }
+    unique_issues: list[ValidationIssue] = []
+    for issue in required_issues:
+        if (issue.field, issue.line_item_index) not in reported_missing:
+            unique_issues.append(issue)
+    for issue in extraction_issues:
+        if issue not in unique_issues:
+            unique_issues.append(issue)
+    return unique_issues

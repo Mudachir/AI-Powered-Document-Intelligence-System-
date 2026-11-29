@@ -3,10 +3,15 @@
 from decimal import Decimal
 from enum import Enum
 
-from pydantic import Field, computed_field
+from pydantic import Field, computed_field, model_validator
 
-from app.ai_extraction.models import InvoiceData, SourceReference
-from app.document_processing.models import OutputModel, ProcessingStatus
+from app.ai_extraction.models import (
+    ExtractionMetrics,
+    InvoiceData,
+    InvoiceLineItem,
+    SourceReference,
+)
+from app.document_processing.models import OutputModel, ProcessingError, ProcessingStatus
 
 
 class ValidationStatus(str, Enum):
@@ -80,6 +85,9 @@ class DocumentValidationResult(OutputModel):
     extraction_status: ProcessingStatus
     invoices: list[InvoiceValidationResult] = Field(default_factory=list)
     issues: list[ValidationIssue] = Field(default_factory=list)
+    metrics: ExtractionMetrics = Field(default_factory=ExtractionMetrics)
+    warnings: list[str] = Field(default_factory=list)
+    errors: list[ProcessingError] = Field(default_factory=list)
 
     @computed_field
     @property
@@ -177,3 +185,14 @@ class ValidationConfig(OutputModel):
         "unit_price",
         "amount",
     )
+
+    @model_validator(mode="after")
+    def validate_required_field_names(self) -> "ValidationConfig":
+        """Reject required-field names absent from the extraction models."""
+        unknown_invoice = set(self.required_invoice_fields) - set(InvoiceData.model_fields)
+        unknown_item = set(self.required_line_item_fields) - set(
+            InvoiceLineItem.model_fields
+        )
+        if unknown_invoice or unknown_item:
+            raise ValueError("Configured required fields must exist on invoice models.")
+        return self

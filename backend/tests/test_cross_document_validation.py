@@ -251,8 +251,10 @@ class TestCrossDocumentValidation(unittest.TestCase):
 
         issues = self.get_issues(second=invoice)
 
-        self.assertEqual(len(issues), 1)
-        self.assertEqual(issues[0].field, "line_item_count")
+        self.assertEqual(
+            {issue.field for issue in issues},
+            {"line_item_count", "description"}
+        )
 
     def test_ambiguous_line_items_skipped(self):
 

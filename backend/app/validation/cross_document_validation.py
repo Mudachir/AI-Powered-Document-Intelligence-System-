@@ -143,6 +143,41 @@ def compare_invoice_line_items(
     matching_currency = have_matching_currencies(first_invoice, second_invoice)
     exact_config = config.model_copy(update={"monetary_tolerance": Decimal("0")})
     for description, first_indices in first_groups.items():
+        if len(first_indices) == 1 and description not in second_groups:
+            first_index = first_indices[0]
+            first_item = first_invoice.line_items[first_index]
+            issues.append(
+                ValidationIssue(
+                    code=ValidationIssueCode.CROSS_DOCUMENT_MISMATCH,
+                    field="description",
+                    message=(
+                        "Line-item description is absent from the matching invoice in "
+                        f"{second['filename']} (document ID: {second['document_id']}, "
+                        f"invoice index: {second['invoice_index']})."
+                    ),
+                    actual_value=first_item.description,
+                    line_item_index=first_index,
+                    sources=first_item.sources or first_invoice.sources,
+                )
+            )
+    for description, second_indices in second_groups.items():
+        if len(second_indices) == 1 and description not in first_groups:
+            second_item = second_invoice.line_items[second_indices[0]]
+            issues.append(
+                ValidationIssue(
+                    code=ValidationIssueCode.CROSS_DOCUMENT_MISMATCH,
+                    field="description",
+                    message=(
+                        "Matching invoice contains a line-item description absent "
+                        f"from this invoice: {second['filename']} "
+                        f"(document ID: {second['document_id']}, "
+                        f"invoice index: {second['invoice_index']})."
+                    ),
+                    expected_value=second_item.description,
+                    sources=first_invoice.sources,
+                )
+            )
+    for description, first_indices in first_groups.items():
         second_indices = second_groups.get(description, [])
         if len(first_indices) != 1 or len(second_indices) != 1:
             continue
