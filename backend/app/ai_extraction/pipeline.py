@@ -1,7 +1,8 @@
 """Unified extraction entry points for processed document results."""
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from time import perf_counter
+from typing import Any
 
 from google import genai
 
@@ -56,13 +57,19 @@ def extract_documents(
     max_chars: int = MAX_CHUNK_CHARACTERS,
     max_chunks: int = MAX_DOCUMENT_CHUNKS,
     header_sheets: set[str] | None = None,
+    header_sheets_by_document: Mapping[str, set[str]] | None = None,
     request_fn: Callable[..., GeminiResponse] = generate_gemini_response,
 ) -> list[InvoiceExtractionResult]:
-    """Extract documents sequentially while retaining individual failures."""
+    """Extract documents sequentially with optional confirmed sheet headers."""
     results: list[InvoiceExtractionResult] = []
     for document in documents:
         start_time = perf_counter()
         try:
+            document_headers = (
+                header_sheets_by_document.get(document.document_id, header_sheets)
+                if header_sheets_by_document is not None
+                else header_sheets
+            )
             result = extract_document(
                 document,
                 client,
@@ -70,7 +77,7 @@ def extract_documents(
                 max_rows=max_rows,
                 max_chars=max_chars,
                 max_chunks=max_chunks,
-                header_sheets=header_sheets,
+                header_sheets=document_headers,
                 request_fn=request_fn,
             )
         except Exception:
@@ -94,3 +101,15 @@ def extract_documents(
             )
         results.append(result)
     return results
+
+
+def serialize_extraction_results(
+    results: Iterable[InvoiceExtractionResult],
+) -> dict[str, Any]:
+    """Build a JSON-compatible summary without changing batch result types."""
+    documents = list(results)
+    return {
+        "total_documents": len(documents),
+        "total_invoices": sum(result.invoice_count for result in documents),
+        "documents": [result.model_dump(mode="json") for result in documents],
+    }

@@ -99,11 +99,19 @@ def test_oversized_page_is_split_without_losing_text() -> None:
 
 def test_tabular_row_chunks_preserve_positions() -> None:
     dataframe = pd.DataFrame({"value": range(250)})
-    chunks = list(iter_tabular_chunks(_table(dataframe)))
+    chunks = list(iter_tabular_chunks(_table(dataframe), max_rows=100))
     assert len(chunks) == 3
     assert chunks[0].source.row_start == 1
     assert chunks[-1].source.row_end == 250
     assert len(dataframe) == 250
+
+
+def test_revised_default_tabular_row_limit() -> None:
+    dataframe = pd.DataFrame({"value": range(45)})
+    chunks = list(iter_tabular_chunks(_table(dataframe)))
+    assert [(chunk.source.row_start, chunk.source.row_end) for chunk in chunks] == [
+        (1, 20), (21, 40), (41, 45),
+    ]
 
 
 def test_supported_continuation() -> None:
