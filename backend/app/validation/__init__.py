@@ -1,1 +1,1 @@
-"""Future extracted data validation package."""
+"""Invoice field and financial validation."""
