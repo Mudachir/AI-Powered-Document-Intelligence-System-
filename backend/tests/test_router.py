@@ -1,13 +1,27 @@
 """Test preliminary format detection, not full document integrity."""
 
+from io import BytesIO
 from pathlib import Path
 import operator
 import zipfile
+from unittest.mock import patch
 
+import pandas as pd
 import pytest
 
 from app.config import DEFAULT_CONFIG, ProcessingConfig
-from app.document_processing.router import SUPPORTED_FORMATS, detect_file_type
+from app.document_processing.models import (
+    DocumentMetadata,
+    DocumentResult,
+    ProcessingStatus,
+)
+from app.document_processing.pipeline import build_document_registry
+from app.document_processing.router import (
+    SUPPORTED_FORMATS,
+    detect_file_type,
+    process_document,
+)
+from app.document_processing.tabular_models import TabularResult
 
 
 def test_pdf_signature_detection() -> None:
@@ -224,3 +238,205 @@ def test_custom_configuration_does_not_modify_default() -> None:
     assert DEFAULT_CONFIG.csv_encodings == ("utf-8-sig", "utf-16", "cp1252")
     assert DEFAULT_CONFIG.csv_delimiters == ",;\t|"
     assert DEFAULT_CONFIG.csv_sample_size == 8192
+
+
+def _sample_content(filename: str) -> bytes:
+    suffix = Path(filename).suffix.lower()
+    if suffix == ".pdf":
+        return b"%PDF-1.7"
+    if suffix in {".jpg", ".jpeg"}:
+        return b"\xff\xd8\xff"
+    if suffix == ".png":
+        return b"\x89PNG\r\n\x1a\n"
+    if suffix in {".tif", ".tiff"}:
+        return b"II\x2a\x00"
+    if suffix == ".xls":
+        return b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+    if suffix == ".xlsx":
+        with BytesIO() as buffer:
+            with zipfile.ZipFile(buffer, "w") as archive:
+                archive.writestr("xl/workbook.xml", "<workbook/>")
+            return buffer.getvalue()
+    return b"ID,Amount\n0001,10\n"
+
+
+@pytest.mark.parametrize(
+    ("filename", "processor_name", "tabular"),
+    [
+        ("a.pdf", "process_pdf", False),
+        ("a.jpg", "process_image", False),
+        ("a.jpeg", "process_image", False),
+        ("a.png", "process_image", False),
+        ("a.tif", "process_image", False),
+        ("a.tiff", "process_image", False),
+        ("a.xlsx", "process_excel", True),
+        ("a.xls", "process_excel", True),
+        ("a.csv", "process_csv", True),
+    ],
+)
+def test_process_document_routes_supported_formats(
+    filename: str, processor_name: str, tabular: bool
+) -> None:
+    content = _sample_content(filename)
+    if tabular:
+        expected = TabularResult(
+            document_id="routed-id",
+            filename=filename,
+            file_type=DEFAULT_CONFIG.supported_formats[Path(filename).suffix.lower()],
+            status=ProcessingStatus.SUCCESS,
+            metadata=DocumentMetadata(file_size_bytes=len(content)),
+        )
+    else:
+        expected = DocumentResult(
+            document_id="routed-id",
+            filename=filename,
+            status=ProcessingStatus.SUCCESS,
+            metadata=DocumentMetadata(file_size_bytes=len(content)),
+        )
+    with patch(
+        f"app.document_processing.router.{processor_name}",
+        return_value=expected,
+    ) as processor:
+        result = process_document(
+            filename, content, document_id="routed-id"
+        )
+    assert result is expected
+    processor.assert_called_once_with(
+        filename, content, config=DEFAULT_CONFIG, document_id="routed-id"
+    )
+
+
+def test_validated_registry_entry_avoids_second_detection() -> None:
+    content = b"%PDF-1.7"
+    entry = build_document_registry({"invoice.pdf": content})[0]
+    expected = DocumentResult(
+        document_id=str(entry["document_id"]),
+        filename="invoice.pdf",
+        status=ProcessingStatus.SUCCESS,
+        metadata=DocumentMetadata(file_size_bytes=len(content)),
+    )
+    with (
+        patch(
+            "app.document_processing.router.detect_file_type"
+        ) as detection,
+        patch(
+            "app.document_processing.router.process_pdf",
+            return_value=expected,
+        ) as processor,
+    ):
+        result = process_document(
+            "invoice.pdf", content, registry_entry=entry
+        )
+    detection.assert_not_called()
+    assert result.document_id == entry["document_id"]
+    processor.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    ("filename", "content"),
+    [
+        ("empty.pdf", b""),
+        ("unknown.txt", b"notes"),
+        ("wrong.jpg", b"%PDF-1.7"),
+    ],
+)
+def test_process_document_retains_detection_failures(
+    filename: str, content: bytes
+) -> None:
+    result = process_document(
+        filename, content, document_id="failed-document-id"
+    )
+    assert isinstance(result, DocumentResult)
+    assert result.document_id == "failed-document-id"
+    assert result.status == ProcessingStatus.FAILED
+    assert result.metadata.file_size_bytes == len(content)
+    assert result.errors[0].error_code == "FILE_DETECTION_FAILED"
+
+
+def test_process_document_handles_unexpected_detection_exception() -> None:
+    content = b"%PDF-1.7"
+    with (
+        patch(
+            "app.document_processing.router.detect_file_type",
+            side_effect=RuntimeError("unexpected detector failure"),
+        ),
+        patch("app.document_processing.router.process_pdf") as processor,
+    ):
+        result = process_document(
+            "invoice.pdf", content, document_id="known-document-id"
+        )
+    assert isinstance(result, DocumentResult)
+    assert result.document_id == "known-document-id"
+    assert result.filename == "invoice.pdf"
+    assert result.metadata.file_size_bytes == len(content)
+    assert result.status == ProcessingStatus.FAILED
+    assert result.errors[0].error_code == "FILE_DETECTION_FAILED"
+    assert result.errors[0].stage == "file_detection"
+    assert "RuntimeError: unexpected detector failure" in result.errors[0].message
+    processor.assert_not_called()
+
+
+def test_process_document_handles_processor_exception() -> None:
+    with patch(
+        "app.document_processing.router.process_pdf",
+        side_effect=RuntimeError("processor failed"),
+    ):
+        result = process_document(
+            "invoice.pdf", b"%PDF-1.7", document_id="error-id"
+        )
+    assert isinstance(result, DocumentResult)
+    assert result.document_id == "error-id"
+    assert result.status == ProcessingStatus.FAILED
+    assert result.errors[0].error_code == "DOCUMENT_PROCESSING_ERROR"
+    assert "RuntimeError" in result.errors[0].message
+
+
+def test_process_document_rejects_unroutable_detected_type() -> None:
+    entry = {
+        "document_id": "unknown-id",
+        "filename": "mystery.bin",
+        "file_type": "mystery",
+        "status": "detected",
+        "error": None,
+    }
+    result = process_document(
+        "mystery.bin", b"data", registry_entry=entry
+    )
+    assert isinstance(result, DocumentResult)
+    assert result.status == ProcessingStatus.FAILED
+    assert result.errors[0].error_code == "UNSUPPORTED_FILE_TYPE"
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        b"ID\n0001\n0002\n",
+        (
+            b'INVOICE\nInvoice Number,000123\n\n'
+            b'Product,Quantity,Price\n"Mouse, wireless",2,50\n'
+        ),
+    ],
+)
+def test_csv_detector_accepts_single_column_and_irregular_rows(
+    content: bytes
+) -> None:
+    assert detect_file_type("records.csv", content)["status"] == "detected"
+    result = process_document("records.csv", content)
+    assert isinstance(result, TabularResult)
+    assert result.status == ProcessingStatus.SUCCESS
+    assert isinstance(result.dataframes["records"], pd.DataFrame)
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        b"This is just a sentence.",
+        b"\x01\x02\x03\n\x04\x05",
+        b'Product,Price\n"unclosed,100',
+    ],
+)
+def test_csv_detector_rejects_non_csv_content(content: bytes) -> None:
+    assert detect_file_type("records.csv", content)["status"] == "failed"
+    result = process_document("records.csv", content)
+    assert isinstance(result, DocumentResult)
+    assert result.status == ProcessingStatus.FAILED

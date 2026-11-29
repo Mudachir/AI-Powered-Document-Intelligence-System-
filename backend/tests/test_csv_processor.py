@@ -83,10 +83,10 @@ def test_csv_format_mismatch() -> None:
     assert not result.dataframes
 
 
-def test_single_column_csv_detector_compatibility_gap() -> None:
+def test_single_column_csv_detector_processor_compatibility() -> None:
     content = b"ID\n0001\n0002\n"
     detection = detect_file_type("single.csv", content)
     processed = process_csv("single.csv", content)
-    assert detection["status"] == "failed"
+    assert detection["status"] == "detected"
     assert processed.status == ProcessingStatus.SUCCESS
     assert processed.dataframes["single"].shape == (3, 1)
