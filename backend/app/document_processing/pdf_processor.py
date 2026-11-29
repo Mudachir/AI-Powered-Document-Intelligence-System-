@@ -1,12 +1,14 @@
-"""Native text extraction for digital PDFs."""
+"""Native and OCR text extraction for digital, scanned, and mixed PDFs."""
 
 from time import perf_counter
 from uuid import uuid4
 
 import pymupdf
+import numpy as np
 
 from app.config import DEFAULT_CONFIG, ProcessingConfig
 
+from .image_processor import process_image_frame
 from .models import (
     DocumentMetadata,
     DocumentResult,
@@ -70,13 +72,180 @@ def extract_native_pdf_page(
     )
 
 
+def render_pdf_page(
+    page: pymupdf.Page,
+    config: ProcessingConfig = DEFAULT_CONFIG,
+) -> np.ndarray:
+    """Render one PDF page to RGB after checking its pixel budget."""
+    zoom = config.pdf_dpi / 72
+    matrix = pymupdf.Matrix(zoom, zoom)
+    bounds = (page.rect * matrix).irect
+    width = bounds.width
+    height = bounds.height
+
+    if width <= 0 or height <= 0:
+        raise ValueError("Invalid PDF page dimensions.")
+    if width * height > config.max_image_pixels:
+        raise ValueError(
+            "Rendered PDF page exceeds the maximum allowed image pixel count."
+        )
+
+    pixmap = page.get_pixmap(
+        matrix=matrix,
+        colorspace=pymupdf.csRGB,
+        alpha=False,
+    )
+    if pixmap.width * pixmap.height > config.max_image_pixels:
+        raise ValueError("Rendered image exceeds the pixel limit.")
+
+    image = np.frombuffer(pixmap.samples, dtype=np.uint8).reshape(
+        pixmap.height,
+        pixmap.width,
+        3,
+    )
+    return image.copy()
+
+
+def requires_pdf_ocr(
+    page: pymupdf.Page,
+    native_result: PageResult,
+) -> bool:
+    """Identify pages with an OCR candidate or displayed raster image."""
+    if any(
+        error.error_code == "OCR_REQUIRED"
+        for error in native_result.errors
+    ):
+        return True
+    return bool(page.get_image_info())
+
+
+def process_pdf_page(
+    page: pymupdf.Page,
+    config: ProcessingConfig = DEFAULT_CONFIG,
+    use_preprocessing: bool = True,
+) -> PageResult:
+    """Extract and combine native and OCR text from one PDF page."""
+    start_time = perf_counter()
+    native_result = extract_native_pdf_page(page, config)
+
+    if not requires_pdf_ocr(page, native_result):
+        native_result.processing_time_seconds = perf_counter() - start_time
+        return native_result
+
+    warnings = [
+        warning
+        for warning in native_result.warnings
+        if warning != "Potential OCR candidate."
+    ]
+    errors = [
+        error
+        for error in native_result.errors
+        if error.error_code != "OCR_REQUIRED"
+    ]
+
+    try:
+        rendered_image = render_pdf_page(page, config)
+        ocr_result = process_image_frame(
+            image=rendered_image,
+            page_number=native_result.page_number,
+            config=config,
+            use_preprocessing=use_preprocessing,
+        )
+    except Exception as error:
+        ocr_result = PageResult(
+            page_number=native_result.page_number,
+            status=ProcessingStatus.FAILED,
+            extraction_method=ExtractionMethod.NONE,
+            errors=[
+                ProcessingError(
+                    error_code="PDF_OCR_ERROR",
+                    stage="pdf_ocr",
+                    message=f"{type(error).__name__}: {error}",
+                    page_number=native_result.page_number,
+                    recoverable=True,
+                )
+            ],
+        )
+
+    warnings.extend(ocr_result.warnings)
+    errors.extend(ocr_result.errors)
+    native_text = native_result.text
+    ocr_text = ocr_result.text
+    has_native_text = bool(native_text.strip())
+    has_ocr_text = bool(ocr_text.strip())
+    confidence = None
+
+    if has_native_text and has_ocr_text:
+        text = native_text + "\n\n" + ocr_text
+        extraction_method = ExtractionMethod.MIXED
+        confidence = ocr_result.ocr_confidence
+        warnings.append(
+            "Native and full-page OCR text were combined. "
+            "Repeated content may be present."
+        )
+        status = (
+            ProcessingStatus.PARTIAL_SUCCESS
+            if ocr_result.status != ProcessingStatus.SUCCESS or errors
+            else ProcessingStatus.SUCCESS
+        )
+    elif has_ocr_text:
+        text = ocr_text
+        extraction_method = ExtractionMethod.OCR
+        confidence = ocr_result.ocr_confidence
+        status = (
+            ProcessingStatus.PARTIAL_SUCCESS
+            if ocr_result.status != ProcessingStatus.SUCCESS or errors
+            else ProcessingStatus.SUCCESS
+        )
+    elif has_native_text:
+        text = native_text
+        extraction_method = ExtractionMethod.NATIVE
+        if ocr_result.status == ProcessingStatus.SUCCESS:
+            status = (
+                ProcessingStatus.PARTIAL_SUCCESS
+                if errors
+                else ProcessingStatus.SUCCESS
+            )
+            warnings.append("OCR produced no additional text.")
+        else:
+            status = ProcessingStatus.PARTIAL_SUCCESS
+            warnings.append(
+                "OCR was unsuccessful. Native text was preserved."
+            )
+    else:
+        text = ""
+        status = ProcessingStatus.FAILED
+        extraction_method = ocr_result.extraction_method
+        errors.append(
+            ProcessingError(
+                error_code="NO_PAGE_TEXT_EXTRACTED",
+                stage="pdf_ocr",
+                message="No usable text was recovered from the page.",
+                page_number=native_result.page_number,
+                recoverable=True,
+            )
+        )
+
+    return PageResult(
+        page_number=native_result.page_number,
+        status=status,
+        extraction_method=extraction_method,
+        text=text,
+        ocr_confidence=confidence,
+        processing_time_seconds=perf_counter() - start_time,
+        warnings=warnings,
+        errors=errors,
+    )
+
+
 def process_pdf(
     filename: str,
     content: bytes,
     config: ProcessingConfig = DEFAULT_CONFIG,
     document_id: str | None = None,
+    use_preprocessing: bool = True,
 ) -> DocumentResult:
-    """Process a PDF one page at a time using native extraction."""
+    """Process digital, scanned, and mixed PDF pages sequentially."""
     start_time = perf_counter()
     pages: list[PageResult] = []
     errors: list[ProcessingError] = []
@@ -129,7 +298,11 @@ def process_pdf(
                         page_start_time = perf_counter()
                         try:
                             page = pdf.load_page(page_index)
-                            page_result = extract_native_pdf_page(page, config)
+                            page_result = process_pdf_page(
+                                page=page,
+                                config=config,
+                                use_preprocessing=use_preprocessing,
+                            )
                         except Exception as error:
                             page_result = PageResult(
                                 page_number=page_index + 1,
@@ -182,7 +355,7 @@ def process_pdf(
                 ProcessingError(
                     error_code="NO_TEXT_EXTRACTED",
                     stage="pdf_processing",
-                    message="No usable native text was recovered.",
+                    message="No usable text was recovered from the PDF.",
                 )
             )
     elif failed_units or partial_units or errors:
