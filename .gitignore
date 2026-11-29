@@ -1,6 +1,9 @@
 # Local Colab development references
 /colab/
 
+# Internal task development documentation
+/docs/task-1-document-processing.md
+
 # Python environments and generated files
 .venv/
 venv/
