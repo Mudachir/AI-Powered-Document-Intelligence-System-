@@ -1,1 +1,1 @@
-"""Future AI extraction package."""
+"""AI information extraction contracts."""
