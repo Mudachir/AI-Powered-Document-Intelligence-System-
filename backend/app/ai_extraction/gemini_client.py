@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 import os
 from time import perf_counter
+from typing import Any
 
 from google import genai
 from google.genai import errors, types
@@ -55,6 +56,7 @@ def generate_gemini_response(
     prompt: str,
     model: str = GEMINI_MODEL,
     max_output_tokens: int = GEMINI_MAX_OUTPUT_TOKENS,
+    response_schema: dict[str, Any] | None = None,
 ) -> GeminiResponse:
     """Send one JSON generation request and retain provider usage metadata."""
     if not prompt.strip():
@@ -70,6 +72,7 @@ def generate_gemini_response(
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
                 max_output_tokens=max_output_tokens,
+                response_json_schema=response_schema,
             ),
         )
 
