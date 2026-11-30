@@ -5,7 +5,7 @@ from pathlib import Path
 from threading import RLock
 from uuid import UUID
 
-from sqlalchemy import delete, exists, select, text
+from sqlalchemy import delete, exists, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -13,6 +13,7 @@ from app.ai_extraction.models import InvoiceExtractionResult
 from app.api.schemas import DocumentStatusResponse, SearchDocument
 from app.database import models as db
 from app.database.processed_codec import decode_processed, encode_processed
+from app.database.search_projection import search_terms
 from app.database.session import create_database_engine, create_session_factory, session_scope
 from app.document_processing.models import DocumentResult
 from app.document_processing.tabular_models import TabularResult
@@ -84,7 +85,7 @@ class PostgreSQLDocumentRepository:
             session.execute(insert(db.Batch).values(id=record.batch_id).on_conflict_do_nothing(index_elements=[db.Batch.id]))
             if session.get(db.Document, record.document_id):
                 raise ValueError("Document already exists.")
-            session.add(db.Document(id=record.document_id, batch_id=record.batch_id, original_filename=record.original_filename, file_size_bytes=record.file_size_bytes, file_type=record.file_type, status=record.status.value, header_sheets=record.header_sheets, created_at=record.created_at, updated_at=record.updated_at))
+            session.add(db.Document(id=record.document_id, batch_id=record.batch_id, original_filename=record.original_filename, file_size_bytes=record.file_size_bytes, file_type=record.file_type, status=record.status.value, header_sheets=record.header_sheets, search_terms=[record.original_filename.casefold()], created_at=record.created_at, updated_at=record.updated_at))
         return record.model_copy(deep=True)
 
     def get_document(self, document_id: UUID) -> DocumentRecord:
@@ -177,6 +178,18 @@ class PostgreSQLDocumentRepository:
             existing = session.scalar(select(db.CorrectionHistory.id).where(db.CorrectionHistory.document_id == record.document_id, db.CorrectionHistory.revision == item.revision))
             if not existing:
                 session.add(db.CorrectionHistory(document_id=record.document_id, revision=item.revision, invoice_index=item.invoice_index, reason=item.reason, changes=item.changes, line_item_indexes=item.line_item_indexes, created_at=item.changed_at))
+        self._refresh_search_terms(session, row)
+
+    @staticmethod
+    def _refresh_search_terms(session: Session, row: db.Document) -> None:
+        session.flush()
+        attempt = session.scalar(select(db.ProcessingAttempt).where(
+            db.ProcessingAttempt.document_id == row.id,
+            db.ProcessingAttempt.details.has_key("processed"),
+        ).order_by(db.ProcessingAttempt.attempt_number.desc()).limit(1))
+        row.search_terms = search_terms(row.original_filename,
+            row.state_payload.get("current_extraction"),
+            attempt.details.get("processed") if attempt else None)
 
     def update_document(self, record: DocumentRecord) -> DocumentRecord:
         with session_scope(self.factory) as session:
@@ -427,6 +440,7 @@ class PostgreSQLDocumentRepository:
                 session.flush()
                 for row_number, values in enumerate(sheet["values"], 1):
                     session.add(db.SpreadsheetRow(sheet_id=row.id, row_number=row_number, cells=values))
+        self._refresh_search_terms(session, self._record(session, document_id, lock=True))
 
     def store_processed(self, document_id: UUID, result: DocumentResult | TabularResult) -> None:
         with session_scope(self.factory) as session:
@@ -473,6 +487,39 @@ class PostgreSQLDocumentRepository:
             summary = SearchDocument(document_id=record.document_id, batch_id=record.batch_id, filename=record.original_filename, file_type=record.file_type, file_size=record.file_size_bytes, status=record.status, validation_status=record.validation_status, invoice_count=len(record.current_extraction.invoices) if record.current_extraction else 0, validation_issue_count=record.validation_result.issue_count if record.validation_result else 0, attempt=record.processing_attempt, created_at=record.created_at, updated_at=record.updated_at)
             snapshots.append((summary, tuple(terms)))
         return snapshots
+
+    def search_page(self, *, keyword: str, file_type: str | None, status,
+                    validation_status, batch_id: UUID | None, limit: int, offset: int):
+        """Filter, count and page a consistent PostgreSQL snapshot."""
+        filters = [exists(select(db.JobDocument.document_id).where(
+            db.JobDocument.document_id == db.Document.id))]
+        if file_type is not None:
+            filters.append(db.Document.file_type == file_type)
+        if status is not None:
+            filters.append(db.Document.status == status.value)
+        if validation_status is not None:
+            filters.append(db.Document.validation_status == validation_status.value)
+        if batch_id is not None:
+            filters.append(db.Document.batch_id == batch_id)
+        if keyword:
+            filters.append(text("EXISTS (SELECT 1 FROM jsonb_array_elements_text(documents.search_terms) AS term(value) WHERE strpos(term.value, :keyword) > 0)"))
+        with session_scope(self.factory) as session:
+            session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+            parameters = {"keyword": keyword} if keyword else {}
+            total = session.scalar(select(func.count()).select_from(db.Document).where(*filters).params(**parameters))
+            rows = session.scalars(select(db.Document).where(*filters).order_by(
+                db.Document.created_at.desc(), db.Document.id.asc()).limit(limit).offset(offset).params(**parameters)).all()
+            documents = []
+            for row in rows:
+                record = self._read_record(session, row)
+                documents.append(SearchDocument(document_id=record.document_id, batch_id=record.batch_id,
+                    filename=record.original_filename, file_type=record.file_type,
+                    file_size=record.file_size_bytes, status=record.status,
+                    validation_status=record.validation_status,
+                    invoice_count=len(record.current_extraction.invoices) if record.current_extraction else 0,
+                    validation_issue_count=record.validation_result.issue_count if record.validation_result else 0,
+                    attempt=record.processing_attempt, created_at=record.created_at, updated_at=record.updated_at))
+            return total, documents
 
     def recover_jobs(self) -> list[ProcessingJob]:
         """Hold a single-worker lease, fail interrupted jobs, and return queued jobs."""

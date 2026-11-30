@@ -2,11 +2,12 @@
 
 import os
 from decimal import Decimal
-from datetime import date
+from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
 from threading import Event
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
+from pathlib import Path
 
 import pytest
 import pandas as pd
@@ -27,6 +28,7 @@ from app.main import create_app
 from app.services.search_indexing import index_document
 from app.api.schemas import CorrectionRequest
 from app.services.correction_service import correct_document
+from app.services.document_queries import search_documents
 
 
 @pytest.fixture
@@ -97,6 +99,9 @@ def test_spreadsheet_values_and_search_survive_restart(repository):
     restored = repository.get_processed(record.document_id).dataframes["Sheet 1"]
     assert restored.equals(frame)
     assert "00123" in next(terms for item, terms in repository.search_snapshot() if item.document_id == record.document_id)
+    total, results = repository.search_page(keyword="00123", file_type=None, status=None,
+        validation_status=None, batch_id=record.batch_id, limit=20, offset=0)
+    assert total == 1 and results[0].document_id == record.document_id
 
 
 def test_batch_lock_coordinates_repository_instances(repository):
@@ -529,3 +534,83 @@ def test_http_approval_only_and_stale_revision(tmp_path, monkeypatch):
         assert result.status_code == 200
         assert result.json()["approvals"][-1]["approved"] is True
         assert result.json()["approvals"][-1]["reviewed_revision"] == 2
+
+
+def test_database_search_unicode_filters_and_pagination(repository, monkeypatch):
+    batch_id, job_id = uuid4(), uuid4()
+    created = datetime(2026, 1, 1, tzinfo=UTC)
+    ids = [uuid4() for _ in range(205)]
+    with session_scope(repository.factory) as session:
+        session.add(models.Batch(id=batch_id))
+        session.flush()
+        session.add(models.ProcessingJob(id=job_id, batch_id=batch_id))
+        session.add_all([models.Document(id=document_id, batch_id=batch_id,
+            original_filename=f"document-{index:03}.pdf", file_type="pdf",
+            file_size_bytes=1, status="completed" if index < 103 else "failed",
+            validation_status="valid" if index < 103 else "not_validated",
+            search_terms=[f"document-{index:03}.pdf", "straße σίσυφος 100%_".casefold()],
+            created_at=created) for index, document_id in enumerate(ids)])
+        session.flush()
+        session.add_all([models.JobDocument(job_id=job_id, document_id=document_id, position=index)
+                         for index, document_id in enumerate(ids)])
+    monkeypatch.setattr(repository, "search_snapshot", lambda: pytest.fail("Search must execute in SQL"))
+    def search(**kwargs):
+        defaults = dict(q=None, file_type=None, status=None, validation_status=None,
+                        batch_id=None, limit=20, offset=0, max_limit=100)
+        return search_documents(repository, **(defaults | kwargs))
+    first = search(q=" STRASSE ")
+    second = search(q="strasse", offset=20)
+    assert first.total == second.total == 205
+    assert [item.document_id for item in first.documents] == sorted(ids, key=str)[:20]
+    assert [item.document_id for item in second.documents] == sorted(ids, key=str)[20:40]
+    assert search(q="ΣΊΣΥΦΟΣ").total == 205
+    assert search(q="100%_").total == 205
+    assert search(q="100X").total == 0
+    assert search(file_type=".PDF", status=JobStatus.COMPLETED, batch_id=batch_id).total == 103
+    from app.validation.models import ValidationStatus
+    assert search(status=JobStatus.FAILED, validation_status=ValidationStatus.NOT_VALIDATED).total == 102
+    assert len(search(batch_id=batch_id, offset=200, limit=20).documents) == 5
+
+
+def test_database_search_replaces_corrected_terms_and_keeps_source(repository):
+    record, job = make_document(repository)
+    processed = DocumentResult(document_id=str(record.document_id), filename=record.original_filename,
+        file_type="pdf", status=ProcessingStatus.SUCCESS, metadata=DocumentMetadata(file_size_bytes=6),
+        pages=[PageResult(page_number=1, status=ProcessingStatus.SUCCESS, text="Original source Straße")])
+    repository.store_processed(record.document_id, processed)
+    repository.update_batch([duplicate_result(record, "Supplier", "OLD-IDENTITY")], job)
+    record = repository.get_document(record.document_id)
+    correct_document(repository, record.document_id, CorrectionRequest(revision=record.result_revision,
+        invoice_index=0, fields={"invoice_number": "NEW-IDENTITY"}, reason="Checked"))
+    def total(keyword):
+        return search_documents(repository, q=keyword, file_type=None, status=None,
+            validation_status=None, batch_id=None, limit=20, offset=0, max_limit=100).total
+    assert total("OLD-IDENTITY") == 0
+    assert total("new-identity") == 1
+    assert total("STRASSE") == 1
+
+
+def test_search_projection_migration_backfills_existing_documents(repository, monkeypatch):
+    from alembic import command
+    from alembic.config import Config
+    record, job = make_document(repository)
+    processed = DocumentResult(document_id=str(record.document_id), filename=record.original_filename,
+        file_type="pdf", status=ProcessingStatus.SUCCESS, metadata=DocumentMetadata(file_size_bytes=6),
+        pages=[PageResult(page_number=1, status=ProcessingStatus.SUCCESS, text="Legacy Straße")])
+    repository.store_processed(record.document_id, processed)
+    repository.update_batch([duplicate_result(record, "Company", "BACKFILL-001")], job)
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_DATABASE_URL"])
+    config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    command.downgrade(config, "3f7d4a9c0123")
+    try:
+        command.upgrade(config, "head")
+    except BaseException:
+        # Restore the schema for the fixture and any following tests.
+        command.upgrade(config, "head")
+        raise
+    total, documents = repository.search_page(keyword="strasse", file_type=None, status=None,
+        validation_status=None, batch_id=record.batch_id, limit=20, offset=0)
+    assert total == 1 and documents[0].document_id == record.document_id
+    total, _ = repository.search_page(keyword="backfill-001", file_type=None, status=None,
+        validation_status=None, batch_id=record.batch_id, limit=20, offset=0)
+    assert total == 1

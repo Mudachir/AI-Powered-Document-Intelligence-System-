@@ -80,6 +80,11 @@ def search_documents(
         if normalized_type is None:
             raise HTTPException(status_code=422)
     keyword = q.strip().casefold() if q else ""
+    if hasattr(repository, "search_page"):
+        total, documents = repository.search_page(keyword=keyword, file_type=normalized_type,
+            status=status, validation_status=validation_status, batch_id=batch_id,
+            limit=limit, offset=offset)
+        return SearchResponse(total=total, limit=limit, offset=offset, documents=documents)
     matches = []
     for summary, terms in repository.search_snapshot():
         if normalized_type is not None and summary.file_type != normalized_type:
