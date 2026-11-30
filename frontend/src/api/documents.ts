@@ -19,6 +19,10 @@ export async function getDocumentStatus(id: string, signal?: AbortSignal) {
   if (!result || result.document_id !== id || !['queued', 'processing', 'completed', 'partial_success', 'failed'].includes(result.status) || ![null, 'document_processing', 'ai_extraction', 'financial_validation'].includes(result.stage) || ![null, 'valid', 'requires_review', 'not_validated'].includes(result.validation_status) || !Number.isInteger(result.attempt)) throw new Error('The document service returned an invalid status response.')
   return result
 }
-export const getDocumentResults = (id: string, signal?: AbortSignal) => apiRequest<DocumentResultsResponse>(`documents/${encodeURIComponent(id)}/results`, { signal })
+export async function getDocumentResults(id: string, signal?: AbortSignal) {
+  const result = await apiRequest<DocumentResultsResponse>(`documents/${encodeURIComponent(id)}/results`, { signal })
+  if (!result || result.document_id !== id || !Array.isArray(result.corrections) || !Number.isInteger(result.revision) || (result.extraction !== null && (!result.extraction || !Array.isArray(result.extraction.invoices))) || (result.original_extraction !== null && (!result.original_extraction || !Array.isArray(result.original_extraction.invoices))) || (result.validation !== null && (!result.validation || !Array.isArray(result.validation.invoices) || !Array.isArray(result.validation.issues)))) throw new Error('The document service returned invalid results.')
+  return result
+}
 export const correctDocument = (id: string, body: CorrectionRequest, signal?: AbortSignal) => apiRequest<CorrectionResponse>(`documents/${encodeURIComponent(id)}/corrections`, { method: 'PATCH', body, signal })
 export const reprocessDocument = (id: string, signal?: AbortSignal) => apiRequest<ReprocessResponse>(`documents/${encodeURIComponent(id)}/reprocess`, { method: 'POST', signal })

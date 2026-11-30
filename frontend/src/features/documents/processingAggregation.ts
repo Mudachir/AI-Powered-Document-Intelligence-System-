@@ -5,7 +5,7 @@ export const isTerminal = (status?: string) => status === 'completed' || status 
 export const statusPollInterval = (status?: string) => isTerminal(status) ? false : 2500
 export function aggregateBatch(documents: MonitoredDocument[]) {
   const statuses = documents.map(item => item.status?.status)
-  const terminal = documents.length > 0 && documents.every(item => item.status && isTerminal(item.status.status))
+  const terminal = documents.length > 0 && documents.every(item => !item.unavailable && item.status && isTerminal(item.status.status))
   const completed = statuses.filter(status => status === 'completed').length
   const failed = statuses.filter(status => status === 'failed').length
   const partial = statuses.filter(status => status === 'partial_success').length

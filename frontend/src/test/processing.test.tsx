@@ -35,6 +35,10 @@ describe('processing aggregation', () => {
     const document = item('completed'); document.status!.validation_status = 'requires_review'
     expect(aggregateBatch([document])).toMatchObject({ label: 'Completed', completed: 1 })
   })
+  it('does not report a stale terminal result as confirmed after a status error', () => {
+    const document = item('completed'); document.unavailable = true
+    expect(aggregateBatch([document])).toMatchObject({ terminal: false, label: 'Status temporarily unavailable' })
+  })
   it('stops routine polling only for terminal states', () => {
     expect(statusPollInterval()).toBe(2500)
     expect(statusPollInterval('queued')).toBe(2500)
