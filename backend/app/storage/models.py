@@ -48,6 +48,9 @@ class CorrectionRecord(OutputModel):
     revision: int = Field(ge=1)
     changed_at: AwareDatetime = Field(default_factory=utc_now)
     changes: dict[str, Any] = Field(default_factory=dict)
+    invoice_index: int | None = Field(default=None, ge=0)
+    line_item_indexes: list[int] = Field(default_factory=list)
+    reason: str | None = None
 
     @field_validator("changed_at")
     @classmethod
@@ -79,6 +82,7 @@ class DocumentRecord(OutputModel):
     result_revision: int = Field(default=0, ge=0)
     correction_history: list[CorrectionRecord] = Field(default_factory=list)
     header_sheets: list[str] = Field(default_factory=list)
+    attempt_history: list[dict[str, Any]] = Field(default_factory=list)
 
     @field_validator(
         "created_at", "updated_at", "processing_started_at", "processing_completed_at"
@@ -99,6 +103,7 @@ class ProcessingJob(OutputModel):
     updated_at: AwareDatetime = Field(default_factory=utc_now)
     started_at: AwareDatetime | None = None
     completed_at: AwareDatetime | None = None
+    is_reprocessing: bool = False
 
     @field_validator("created_at", "updated_at", "started_at", "completed_at")
     @classmethod

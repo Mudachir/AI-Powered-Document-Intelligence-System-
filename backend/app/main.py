@@ -12,6 +12,7 @@ from app.api.router import router
 from app.config import APIConfig
 from app.storage.temporary import TemporaryDocumentRepository
 from app.services.job_queue import JobQueue
+from app.api.errors import OperationError
 
 
 class UploadBodyLimit:
@@ -76,6 +77,10 @@ def create_app(config: APIConfig | None = None) -> FastAPI:
     @application.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, error: StarletteHTTPException) -> JSONResponse:
         """Return a sanitized, consistent representation for HTTP errors."""
+        if isinstance(error, OperationError):
+            return JSONResponse(status_code=error.status_code, content={"error": {
+                "code": error.code, "message": error.safe_message
+            }})
         status = error.status_code
         if (
             request.url.path == "/api/documents/upload"

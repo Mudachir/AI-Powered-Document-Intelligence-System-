@@ -45,6 +45,13 @@ class JobQueue:
                     except Exception as finalization_error:
                         logger.error("job_id=%s code=JOB_FINALIZATION_FAILED exception_type=%s", job_id, type(finalization_error).__name__)
             finally:
+                if job_id is not None:
+                    try:
+                        job = self.repository.get_job(job_id)
+                        if job.is_reprocessing:
+                            self.repository.end_batch_operation(job.batch_id)
+                    except Exception as error:
+                        logger.error("job_id=%s code=BATCH_RELEASE_FAILED exception_type=%s", job_id, type(error).__name__)
                 self.queue.task_done()
 
     async def close(self) -> None:

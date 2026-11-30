@@ -28,6 +28,7 @@ class TemporaryDocumentRepository:
         self._search_content: dict[UUID, tuple[str, ...]] = {}
         self._lock = RLock()
         self._closed = False
+        self._active_batches: set[UUID] = set()
 
     def _ensure_open(self) -> None:
         if self._closed:
@@ -115,6 +116,45 @@ class TemporaryDocumentRepository:
             batch_id = self._id(batch_id)
             return [record.model_copy(deep=True) for record in self._documents.values()
                     if record.batch_id == batch_id]
+
+    def begin_batch_operation(self, batch_id: UUID) -> bool:
+        """Reserve a batch without holding the repository lock during work."""
+        with self._lock:
+            self._ensure_open()
+            if batch_id in self._active_batches:
+                return False
+            self._active_batches.add(batch_id)
+            return True
+
+    def end_batch_operation(self, batch_id: UUID) -> None:
+        with self._lock:
+            self._active_batches.discard(batch_id)
+
+    def publish_documents(self, records: list[DocumentRecord]) -> None:
+        """Atomically publish previously prepared document snapshots."""
+        copies = [record.model_copy(deep=True) for record in records]
+        with self._lock:
+            self._ensure_open()
+            if any(record.document_id not in self._documents for record in copies):
+                raise KeyError("Unknown document.")
+            now = utc_now()
+            for record in copies:
+                record.updated_at = now
+            self._documents.update({record.document_id: record for record in copies})
+
+    def remove_job(self, job_id: UUID) -> None:
+        with self._lock:
+            self._ensure_open()
+            self._jobs.pop(self._id(job_id), None)
+
+    def restore_document(self, record: DocumentRecord) -> None:
+        """Restore an exact snapshot after failed queue admission."""
+        copy = record.model_copy(deep=True)
+        with self._lock:
+            self._ensure_open()
+            if copy.document_id not in self._documents:
+                raise KeyError(copy.document_id)
+            self._documents[copy.document_id] = copy
 
     def create_job(self, job: ProcessingJob) -> ProcessingJob:
         with self._lock:
@@ -207,8 +247,21 @@ class TemporaryDocumentRepository:
             self._ensure_open()
             return deepcopy(self._processed[self._id(document_id)])
 
-    def update_batch(self, records: list[DocumentRecord], job: ProcessingJob) -> None:
+    def update_batch(self, records: list[DocumentRecord], job: ProcessingJob,
+                     processed_updates: dict[UUID, DocumentResult | TabularResult] | None = None) -> None:
         """Publish final document and job snapshots under one repository lock."""
+        copies = [record.model_copy(deep=True) for record in records]
+        copy_job = job.model_copy(deep=True)
+        prepared = {}
+        for document_id, result in (processed_updates or {}).items():
+            copy = deepcopy(result)
+            if isinstance(copy, DocumentResult):
+                terms = tuple(page.text for page in copy.pages if page.text)
+            else:
+                terms = tuple(str(value) for frame in copy.dataframes.values()
+                              for row in frame.itertuples(index=False, name=None)
+                              for value in row if value is not None)
+            prepared[document_id] = (copy, terms)
         with self._lock:
             self._ensure_open()
             if job.job_id not in self._jobs or any(
@@ -216,11 +269,12 @@ class TemporaryDocumentRepository:
             ):
                 raise KeyError("Unknown job or document.")
             now = utc_now()
-            for record in records:
-                copy = record.model_copy(deep=True)
+            for copy in copies:
                 copy.updated_at = now
-                self._documents[copy.document_id] = copy
-            copy_job = job.model_copy(deep=True)
+            self._documents.update({copy.document_id: copy for copy in copies})
+            for document_id, (result, terms) in prepared.items():
+                self._processed[document_id] = result
+                self._search_content[document_id] = terms
             copy_job.updated_at = now
             self._jobs[copy_job.job_id] = copy_job
 

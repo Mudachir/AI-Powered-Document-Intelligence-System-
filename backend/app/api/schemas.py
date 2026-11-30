@@ -5,6 +5,8 @@ from uuid import UUID
 from datetime import datetime
 
 from pydantic import BaseModel
+from pydantic import ConfigDict, Field, StrictStr, model_validator
+from app.ai_extraction.models import InvoiceDecimal, InvoiceDate
 
 from app.storage.models import SafeError
 from app.storage.models import JobStatus
@@ -91,3 +93,65 @@ class SearchResponse(BaseModel):
     limit: int
     offset: int
     documents: list[SearchDocument]
+
+
+class InvoiceFields(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    invoice_number: StrictStr | None = None
+    invoice_date: InvoiceDate | None = None
+    supplier_name: StrictStr | None = None
+    customer_name: StrictStr | None = None
+    subtotal: InvoiceDecimal | None = None
+    tax: InvoiceDecimal | None = None
+    total: InvoiceDecimal | None = None
+    currency: StrictStr | None = None
+
+
+class LineItemFields(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    description: StrictStr | None = None
+    quantity: InvoiceDecimal | None = None
+    unit_price: InvoiceDecimal | None = None
+    amount: InvoiceDecimal | None = None
+
+
+class LineItemUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    line_item_index: int = Field(ge=0, strict=True)
+    fields: LineItemFields
+
+
+class CorrectionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    revision: int = Field(ge=1, strict=True)
+    invoice_index: int = Field(ge=0, strict=True)
+    fields: InvoiceFields = Field(default_factory=InvoiceFields)
+    line_item_updates: list[LineItemUpdate] = Field(default_factory=list)
+    reason: StrictStr = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_request(self):
+        if not self.reason.strip():
+            raise ValueError("Correction reason cannot be blank.")
+        indexes = [item.line_item_index for item in self.line_item_updates]
+        if len(indexes) != len(set(indexes)):
+            raise ValueError("Duplicate line item indexes.")
+        return self
+
+
+class CorrectionResponse(BaseModel):
+    document_id: UUID
+    revision: int
+    status: JobStatus
+    validation_status: ValidationStatus | None
+    correction_count: int
+    validation_issue_count: int
+    affected_document_ids: list[UUID]
+
+
+class ReprocessResponse(BaseModel):
+    document_id: UUID
+    batch_id: UUID
+    job_id: UUID
+    status: JobStatus
+    attempt: int

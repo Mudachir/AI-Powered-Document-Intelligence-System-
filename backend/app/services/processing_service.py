@@ -32,13 +32,15 @@ def process_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
     repository.update_job(job)
     extractions: dict[UUID, InvoiceExtractionResult] = {}
     outcomes: dict[UUID, ProcessingStatus] = {}
+    processed_updates = {}
     client = None
     client_failed = False
     for document_id in job.document_ids:
         record = repository.get_document(document_id)
         record.status = JobStatus.PROCESSING
         record.current_stage = ProcessingStage.DOCUMENT_PROCESSING
-        record.processing_attempt += 1
+        if not job.is_reprocessing:
+            record.processing_attempt += 1
         record.processing_started_at = utc_now()
         repository.update_document(record)
         try:
@@ -48,7 +50,10 @@ def process_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
             )
             if result.document_id != str(document_id):
                 raise ValueError("Processing result identifier mismatch.")
-            repository.store_processed(document_id, result)
+            if job.is_reprocessing:
+                processed_updates[document_id] = result
+            else:
+                repository.store_processed(document_id, result)
             outcomes[document_id] = result.status
             record.current_stage = ProcessingStage.AI_EXTRACTION
             repository.update_document(record)
@@ -86,17 +91,23 @@ def process_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
             extraction = _failed_extraction(record, code, message)
         extractions[document_id] = extraction
         record = repository.get_document(document_id)
-        record.original_extraction = extraction.model_copy(deep=True)
-        record.current_extraction = extraction.model_copy(deep=True)
-        record.result_revision = 1
+        if not job.is_reprocessing:
+            record.original_extraction = extraction.model_copy(deep=True)
+            record.current_extraction = extraction.model_copy(deep=True)
+            record.result_revision = 1
         record.current_stage = ProcessingStage.FINANCIAL_VALIDATION
         repository.update_document(record)
 
     validation = None
     try:
-        validation = validate_documents(list(extractions.values()))
+        siblings = [record for record in repository.get_batch_documents(job.batch_id)
+                    if record.document_id not in extractions] if job.is_reprocessing else []
+        validation = validate_documents(
+            list(extractions.values()) + [record.current_extraction for record in siblings
+                                           if record.current_extraction is not None]
+        )
         validations = {UUID(item.document_id): item for item in validation.documents}
-        if set(validations) != set(job.document_ids):
+        if not set(job.document_ids).issubset(validations):
             raise ValueError("Validation result identifier mismatch.")
     except Exception as error:
         logger.error("job_id=%s stage=financial_validation code=VALIDATION_FAILED exception_type=%s", job_id, type(error).__name__)
@@ -106,6 +117,10 @@ def process_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
     for document_id in job.document_ids:
         record = repository.get_document(document_id)
         extraction = extractions[document_id]
+        if job.is_reprocessing:
+            record.original_extraction = extraction.model_copy(deep=True)
+            record.current_extraction = extraction.model_copy(deep=True)
+            record.result_revision += 1
         result = validations.get(document_id)
         usable = bool(extraction.invoices)
         if result is None:
@@ -138,12 +153,56 @@ def process_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
         else JobStatus.PARTIAL_SUCCESS
     )
     job.completed_at = utc_now()
-    repository.update_batch(records, job)
+    if job.is_reprocessing:
+        for sibling in repository.get_batch_documents(job.batch_id):
+            if sibling.document_id in extractions:
+                continue
+            revised = validations.get(sibling.document_id)
+            if revised is not None and revised != sibling.validation_result:
+                sibling.validation_result = revised
+                sibling.validation_status = revised.status
+                sibling.result_revision += 1
+                records.append(sibling)
+            elif not validations and sibling.validation_result is not None:
+                sibling.validation_result = None
+                sibling.validation_status = None
+                sibling.result_revision += 1
+                records.append(sibling)
+    if job.is_reprocessing:
+        repository.update_batch(records, job, processed_updates)
+    else:
+        repository.update_batch(records, job)
 
 
 def fail_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
     """Finalize any still-active records after an unexpected worker failure."""
     job = repository.get_job(job_id)
+    if job.is_reprocessing:
+        records = repository.get_batch_documents(job.batch_id)
+        target = next(record for record in records if record.document_id in job.document_ids)
+        failed = _failed_extraction(target, "JOB_FAILED", "Processing job failed unexpectedly.")
+        target.original_extraction = failed.model_copy(deep=True)
+        target.current_extraction = failed.model_copy(deep=True)
+        target.result_revision += 1
+        target.status = JobStatus.FAILED
+        target.error = SafeError(code="JOB_FAILED", message="The processing job failed unexpectedly.")
+        target.current_stage = None
+        target.processing_completed_at = utc_now()
+        try:
+            result = validate_documents([record.current_extraction for record in records if record.current_extraction is not None])
+            validations = {UUID(item.document_id): item for item in result.documents}
+        except Exception:
+            validations = {}
+        for record in records:
+            validation = validations.get(record.document_id)
+            if record.document_id != target.document_id and record.validation_result != validation:
+                record.result_revision += 1
+            record.validation_result = validation
+            record.validation_status = validation.status if validation else None
+        job.status = JobStatus.FAILED
+        job.completed_at = utc_now()
+        repository.update_batch(records, job)
+        return
     records = []
     for document_id in job.document_ids:
         record = repository.get_document(document_id)
