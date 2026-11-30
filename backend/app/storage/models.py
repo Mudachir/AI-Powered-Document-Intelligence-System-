@@ -78,6 +78,7 @@ class DocumentRecord(OutputModel):
     validation_status: ValidationStatus | None = None
     result_revision: int = Field(default=0, ge=0)
     correction_history: list[CorrectionRecord] = Field(default_factory=list)
+    header_sheets: list[str] = Field(default_factory=list)
 
     @field_validator(
         "created_at", "updated_at", "processing_started_at", "processing_completed_at"

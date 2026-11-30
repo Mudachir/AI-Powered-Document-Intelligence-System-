@@ -1,0 +1,53 @@
+"""Application-scoped bounded queue with graceful thread-aware shutdown."""
+
+import asyncio
+from uuid import UUID
+
+from app.services.processing_service import fail_job, process_job
+from app.storage.temporary import TemporaryDocumentRepository
+
+
+class JobQueue:
+    """Sequential jobs run in threads; shutdown waits for queued and active jobs."""
+
+    def __init__(self, repository: TemporaryDocumentRepository, capacity: int, workers: int):
+        self.repository = repository
+        self.queue: asyncio.Queue[UUID | None] = asyncio.Queue(maxsize=capacity)
+        self.admission_lock = asyncio.Lock()
+        self.scheduled: set[UUID] = set()
+        self.accepting = True
+        self.workers = [asyncio.create_task(self._worker()) for _ in range(workers)]
+
+    def schedule(self, job_id: UUID) -> None:
+        """Schedule once while the caller holds the admission lock."""
+        if not self.accepting:
+            raise RuntimeError("Queue is shutting down.")
+        if job_id in self.scheduled:
+            raise ValueError("Job already scheduled.")
+        self.queue.put_nowait(job_id)
+        self.scheduled.add(job_id)
+
+    async def _worker(self) -> None:
+        while True:
+            job_id = await self.queue.get()
+            try:
+                if job_id is None:
+                    return
+                try:
+                    await asyncio.to_thread(process_job, self.repository, job_id)
+                except Exception:
+                    try:
+                        await asyncio.to_thread(fail_job, self.repository, job_id)
+                    except Exception:
+                        pass
+            finally:
+                self.queue.task_done()
+
+    async def close(self) -> None:
+        """Stop admissions and drain work before storage cleanup; may wait for OCR/API."""
+        async with self.admission_lock:
+            self.accepting = False
+        await self.queue.join()
+        for _ in self.workers:
+            await self.queue.put(None)
+        await asyncio.gather(*self.workers)

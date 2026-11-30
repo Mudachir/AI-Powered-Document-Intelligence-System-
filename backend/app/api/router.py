@@ -4,8 +4,10 @@ from fastapi import APIRouter, Request
 
 from app.api.schemas import HealthResponse
 from app.storage.repository import DocumentRepository
+from app.api.documents import router as documents_router
 
 router = APIRouter(prefix="/api")
+router.include_router(documents_router)
 
 
 def get_document_repository(request: Request) -> DocumentRepository:
