@@ -24,6 +24,7 @@ def correct_document(repo: TemporaryDocumentRepository, document_id: UUID,
         raise OperationError(409, "BATCH_BUSY", "Another batch operation is in progress.") from None
     try:
         batch = repo.get_batch_documents(target.batch_id)
+        expected_revisions = {record.document_id: record.result_revision for record in batch}
         target = next(record for record in batch if record.document_id == document_id)
         if any(record.status in (JobStatus.QUEUED, JobStatus.PROCESSING) for record in batch):
             raise OperationError(409, "BATCH_BUSY", "Another batch operation is in progress.")
@@ -77,7 +78,10 @@ def correct_document(repo: TemporaryDocumentRepository, document_id: UUID,
                 affected.append(record.document_id)
             record.validation_result = validation
             record.validation_status = validation.status
-        repo.publish_documents(batch)
+        if hasattr(repo, "publish_correction"):
+            affected = repo.publish_correction(batch, expected_revisions)
+        else:
+            repo.publish_documents(batch)
         return CorrectionResponse(
             document_id=target.document_id, revision=target.result_revision,
             status=target.status, validation_status=target.validation_status,

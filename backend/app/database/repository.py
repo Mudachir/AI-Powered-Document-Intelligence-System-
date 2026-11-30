@@ -17,8 +17,10 @@ from app.database.session import create_database_engine, create_session_factory,
 from app.document_processing.models import DocumentResult
 from app.document_processing.tabular_models import TabularResult
 from app.storage.models import CorrectionRecord, DocumentRecord, JobStatus, ProcessingJob, SafeError, utc_now
-from app.validation.models import DocumentValidationResult
+from app.validation.models import DocumentValidationResult, ValidationIssueCode
+from app.validation.duplicate_detection import detect_duplicate_invoices
 from app.validation.pipeline import validate_documents
+from app.api.errors import OperationError
 
 
 class PostgreSQLDocumentRepository:
@@ -176,6 +178,14 @@ class PostgreSQLDocumentRepository:
 
     def update_document(self, record: DocumentRecord) -> DocumentRecord:
         with session_scope(self.factory) as session:
+            row = self._record(session, record.document_id, lock=True)
+            if record.result_revision < row.result_revision:
+                # A cross-batch publication may update duplicate findings while
+                # this worker is advancing its lifecycle stage.
+                current = self._read_record(session, row)
+                for name in ("status", "current_stage", "processing_attempt", "processing_started_at", "processing_completed_at", "error"):
+                    setattr(current, name, getattr(record, name))
+                record = current
             self._write_record(session, record)
         return self.get_document(record.document_id)
 
@@ -183,10 +193,72 @@ class PostgreSQLDocumentRepository:
         with session_scope(self.factory) as session:
             self._write_record(session, record, update_time=False)
 
-    def publish_documents(self, records: list[DocumentRecord]) -> None:
+    @staticmethod
+    def _lock_duplicate_publication(session: Session) -> None:
+        """Serialize duplicate-sensitive publications until transaction end."""
+        key = int.from_bytes(blake2b(b"docintel-duplicates-v1", digest_size=8).digest(), "big", signed=True)
+        session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": key})
+
+    def _publish_reconciled(self, session: Session, records: list[DocumentRecord],
+                            expected: dict[UUID, int] | None = None,
+                            correction: bool = False) -> list[UUID]:
+        """Publish current snapshots and all changed duplicate findings together."""
+        self._lock_duplicate_publication(session)
+        rows = session.scalars(select(db.Document).order_by(db.Document.id).with_for_update()).all()
+        existing = {row.id: self._read_record(session, row) for row in rows}
+        original = {document_id: record.model_copy(deep=True) for document_id, record in existing.items()}
+        incoming = {record.document_id: record for record in records}
+        if any(document_id not in existing for document_id in incoming):
+            raise KeyError("Unknown document.")
+        for document_id, version in (expected or {}).items():
+            current = existing[document_id]
+            if current.result_revision != version:
+                if correction:
+                    raise OperationError(409, "REVISION_CONFLICT", "The result revision has changed.")
+                if document_id in incoming and current.result_revision > version:
+                    incoming[document_id].result_revision += current.result_revision - version
+                else:
+                    raise ValueError("Document revision changed during processing.")
+        current = {**existing, **incoming}
+        eligible = [record for record in current.values()
+                    if record.current_extraction is not None and record.validation_result is not None]
+        extractions = [record.current_extraction for record in current.values()
+                       if record.current_extraction is not None]
+        duplicates = detect_duplicate_invoices(extractions)
+        writes = set(incoming)
+        affected = set()
+        for record in eligible:
+            validation = record.validation_result
+            before = validation.model_copy(deep=True)
+            for invoice in validation.invoices:
+                invoice.issues = [issue for issue in invoice.issues
+                                  if issue.code != ValidationIssueCode.DUPLICATE_INVOICE]
+                invoice.issues.extend(duplicates.get((str(record.document_id), invoice.invoice_index), ()))
+            record.validation_status = validation.status
+            if validation != before:
+                writes.add(record.document_id)
+                if record.result_revision == existing[record.document_id].result_revision:
+                    record.result_revision += 1
+        if correction:
+            for document_id, record in incoming.items():
+                previous = original[document_id]
+                if len(record.correction_history) == len(previous.correction_history):
+                    record.result_revision = previous.result_revision + int(record.validation_result != previous.validation_result)
+        for document_id in writes:
+            record, previous = current[document_id], original[document_id]
+            if record.result_revision != previous.result_revision:
+                affected.add(document_id)
+        for document_id in sorted(writes, key=str):
+            self._write_record(session, current[document_id])
+        return sorted(affected, key=str)
+
+    def publish_documents(self, records: list[DocumentRecord]) -> list[UUID]:
         with session_scope(self.factory) as session:
-            for record in sorted(records, key=lambda item: str(item.document_id)):
-                self._write_record(session, record)
+            return self._publish_reconciled(session, records)
+
+    def publish_correction(self, records: list[DocumentRecord], expected: dict[UUID, int]) -> list[UUID]:
+        with session_scope(self.factory) as session:
+            return self._publish_reconciled(session, records, expected, correction=True)
 
     def begin_batch_operation(self, batch_id: UUID) -> bool:
         key = int.from_bytes(blake2b(self._id(batch_id).bytes, digest_size=8).digest(), "big", signed=True)
@@ -321,10 +393,10 @@ class PostgreSQLDocumentRepository:
                 raise KeyError(document_id)
             return decode_processed(attempt.details["processed"])
 
-    def update_batch(self, records: list[DocumentRecord], job: ProcessingJob, processed_updates=None) -> None:
+    def update_batch(self, records: list[DocumentRecord], job: ProcessingJob, processed_updates=None,
+                     expected_revisions=None) -> None:
         with session_scope(self.factory) as session:
-            for record in sorted(records, key=lambda item: str(item.document_id)):
-                self._write_record(session, record)
+            self._publish_reconciled(session, records, expected_revisions)
             for document_id, result in (processed_updates or {}).items():
                 self._store_processed(session, document_id, result)
             self._write_job(session, job)
@@ -366,6 +438,7 @@ class PostgreSQLDocumentRepository:
         self._worker_lease = (connection, key)
         abandoned = []
         with session_scope(self.factory) as session:
+            self._lock_duplicate_publication(session)
             admitted = exists(select(db.JobDocument.document_id).where(db.JobDocument.document_id == db.Document.id))
             for row in session.scalars(select(db.Document).where(~admitted)).all():
                 if row.stored_file_reference == str(row.id):
@@ -409,6 +482,7 @@ class PostgreSQLDocumentRepository:
                         self._write_record(session, record)
             queued = session.scalars(select(db.ProcessingJob.id).where(db.ProcessingJob.status == "queued").order_by(db.ProcessingJob.created_at)).all()
             jobs = [self._read_job(session, job_id) for job_id in queued]
+            self._publish_reconciled(session, [])
         for document_id in abandoned:
             self._path(document_id).unlink(missing_ok=True)
         return jobs

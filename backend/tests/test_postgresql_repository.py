@@ -4,6 +4,8 @@ import os
 from decimal import Decimal
 from uuid import UUID, uuid4
 from threading import Event
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 import pytest
 import pandas as pd
@@ -21,6 +23,8 @@ from app.validation.pipeline import validate_documents
 from app.document_processing.models import DocumentMetadata, DocumentResult
 from app.document_processing.tabular_models import TabularResult
 from app.main import create_app
+from app.api.schemas import CorrectionRequest
+from app.services.correction_service import correct_document
 
 
 @pytest.fixture
@@ -212,3 +216,178 @@ def test_failed_document_reprocesses_with_new_attempt(tmp_path, monkeypatch):
         record = client.app.state.repository.get_document(UUID(document_id))
         assert len(record.attempt_history) == 1
         assert len(calls) == 2
+
+
+def duplicate_result(record, supplier, number):
+    extraction = InvoiceExtractionResult(
+        document_id=str(record.document_id), filename=record.original_filename,
+        file_type="pdf", status=ProcessingStatus.SUCCESS,
+        invoices=[InvoiceData(invoice_number=number, supplier_name=supplier)],
+    )
+    record.original_extraction = extraction.model_copy(deep=True)
+    record.current_extraction = extraction
+    record.validation_result = validate_documents([extraction]).documents[0]
+    record.validation_status = record.validation_result.status
+    record.status = JobStatus.COMPLETED
+    record.result_revision = 1
+    return record
+
+
+def duplicate_issues(record):
+    return [issue for invoice in record.validation_result.invoices for issue in invoice.issues
+            if issue.code.value == "DUPLICATE_INVOICE"]
+
+
+def test_cross_batch_duplicates_and_correction_resolution(repository):
+    first, first_job = make_document(repository)
+    second, second_job = make_document(repository)
+    repository.update_batch([duplicate_result(first, " Example  Corp ", " INV-001 ")], first_job)
+    repository.update_batch([duplicate_result(second, "example corp", "inv-001")], second_job)
+    first = repository.get_document(first.document_id)
+    second = repository.get_document(second.document_id)
+    assert len(duplicate_issues(first)) == len(duplicate_issues(second)) == 1
+    assert first.result_revision == 2
+    assert second.result_revision == 1
+    assert str(second.document_id) in duplicate_issues(first)[0].message
+    response = correct_document(repository, second.document_id, CorrectionRequest(
+        revision=second.result_revision, invoice_index=0,
+        fields={"invoice_number": "OTHER"}, reason="Verified reference"))
+    assert set(response.affected_document_ids) == {first.document_id, second.document_id}
+    first = repository.get_document(first.document_id)
+    second = repository.get_document(second.document_id)
+    assert not duplicate_issues(first) and not duplicate_issues(second)
+    assert first.result_revision == 3 and second.result_revision == 2
+    assert first.original_extraction.invoices[0].invoice_number == " INV-001 "
+
+
+def test_concurrent_cross_batch_publications_flag_both(repository):
+    first, first_job = make_document(repository)
+    second, second_job = make_document(repository)
+    first = duplicate_result(first, "Same", "123")
+    second = duplicate_result(second, " same ", "123")
+    barrier = Barrier(2)
+    def publish(record, job):
+        barrier.wait(timeout=10)
+        repository.update_batch([record], job)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(publish, first, first_job), pool.submit(publish, second, second_job)]
+        for future in futures:
+            future.result(timeout=20)
+    assert len(duplicate_issues(repository.get_document(first.document_id))) == 1
+    assert len(duplicate_issues(repository.get_document(second.document_id))) == 1
+
+
+def test_concurrent_corrections_cannot_miss_duplicate(repository, monkeypatch):
+    first, first_job = make_document(repository)
+    second, second_job = make_document(repository)
+    repository.update_batch([duplicate_result(first, "Example", "A")], first_job)
+    repository.update_batch([duplicate_result(second, "Example", "B")], second_job)
+    barrier = Barrier(2)
+    original = repository.publish_correction
+
+    def publish(records, expected):
+        barrier.wait(timeout=10)
+        return original(records, expected)
+
+    monkeypatch.setattr(repository, "publish_correction", publish)
+    def correct(document_id):
+        return correct_document(repository, document_id, CorrectionRequest(
+            revision=1, invoice_index=0, fields={"invoice_number": "MATCH"}, reason="Checked"))
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(correct, first.document_id), pool.submit(correct, second.document_id)]
+        for future in futures:
+            future.result(timeout=20)
+    assert len(duplicate_issues(repository.get_document(first.document_id))) == 1
+    assert len(duplicate_issues(repository.get_document(second.document_id))) == 1
+
+
+def test_missing_identity_and_historical_snapshots_do_not_match(repository):
+    first, first_job = make_document(repository)
+    second, second_job = make_document(repository)
+    repository.update_batch([duplicate_result(first, "Example", "A")], first_job)
+    repository.update_batch([duplicate_result(second, None, "A")], second_job)
+    assert not duplicate_issues(repository.get_document(first.document_id))
+    assert not duplicate_issues(repository.get_document(second.document_id))
+    first = repository.get_document(first.document_id)
+    correct_document(repository, first.document_id, CorrectionRequest(
+        revision=first.result_revision, invoice_index=0,
+        fields={"invoice_number": "B"}, reason="Verified"))
+    second = repository.get_document(second.document_id)
+    correct_document(repository, second.document_id, CorrectionRequest(
+        revision=second.result_revision, invoice_index=0,
+        fields={"supplier_name": "Example"}, reason="Verified"))
+    assert not duplicate_issues(repository.get_document(first.document_id))
+    assert not duplicate_issues(repository.get_document(second.document_id))
+
+
+def test_reprocessing_publication_removes_obsolete_cross_batch_duplicate(repository):
+    first, first_job = make_document(repository)
+    second, second_job = make_document(repository)
+    repository.update_batch([duplicate_result(first, "Example", "A")], first_job)
+    repository.update_batch([duplicate_result(second, "Example", "A")], second_job)
+    second = repository.get_document(second.document_id)
+    second.status = JobStatus.PARTIAL_SUCCESS
+    repository.update_document(second)
+    new_job = ProcessingJob(batch_id=second.batch_id, document_ids=[second.document_id], is_reprocessing=True)
+    second.processing_attempt = 2
+    second.status = JobStatus.QUEUED
+    repository.admit_reprocessing(new_job, second)
+    second = repository.get_document(second.document_id)
+    old_revision = second.result_revision
+    second = duplicate_result(second, "Example", "B")
+    second.result_revision = old_revision + 1
+    repository.update_batch([second], new_job, expected_revisions={second.document_id: old_revision})
+    first = repository.get_document(first.document_id)
+    second = repository.get_document(second.document_id)
+    assert not duplicate_issues(first) and not duplicate_issues(second)
+    assert first.result_revision == 3 and second.result_revision == old_revision + 1
+
+
+def test_http_reprocess_reconciles_cross_batch_duplicates(tmp_path, monkeypatch):
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("TEST_DATABASE_URL is not configured")
+    if not (make_url(url).database or "").startswith("docintel_test_"):
+        pytest.fail("A separately created docintel_test_* database is required")
+    monkeypatch.setenv("DATABASE_URL", url)
+    monkeypatch.setenv("DOCUMENT_STORAGE_DIR", str(tmp_path))
+    done = Event()
+    attempts = {}
+    from app.services.processing_service import process_job
+
+    def run(repo, job_id):
+        try:
+            process_job(repo, job_id)
+        finally:
+            done.set()
+
+    def extract(result, client, **kwargs):
+        attempts[result.document_id] = attempts.get(result.document_id, 0) + 1
+        retry = result.filename == "second.pdf" and attempts[result.document_id] == 1
+        number = "A" if attempts[result.document_id] == 1 else "B"
+        return InvoiceExtractionResult(document_id=result.document_id, filename=result.filename,
+            file_type="pdf", status=ProcessingStatus.PARTIAL_SUCCESS if retry else ProcessingStatus.SUCCESS,
+            invoices=[InvoiceData(invoice_number=number, supplier_name="Example")])
+
+    monkeypatch.setattr("app.services.job_queue.process_job", run)
+    monkeypatch.setattr("app.services.processing_service.initialize_gemini_client", lambda **kwargs: object())
+    monkeypatch.setattr("app.services.processing_service.process_document", lambda filename, content, document_id: DocumentResult(document_id=document_id, filename=filename, file_type="pdf", status=ProcessingStatus.SUCCESS, metadata=DocumentMetadata(file_size_bytes=len(content))))
+    monkeypatch.setattr("app.services.processing_service.extract_document", extract)
+    with TestClient(create_app()) as client:
+        first = client.post("/api/documents/upload", files={"files": ("first.pdf", b"%PDF-test")})
+        assert first.status_code == 202 and done.wait(15)
+        first_id = first.json()["documents"][0]["document_id"]
+        done.clear()
+        second = client.post("/api/documents/upload", files={"files": ("second.pdf", b"%PDF-test")})
+        assert second.status_code == 202 and done.wait(15)
+        second_id = second.json()["documents"][0]["document_id"]
+        assert client.get(f"/api/documents/{second_id}/status").json()["status"] == "partial_success"
+        assert any(issue["code"] == "DUPLICATE_INVOICE" for issue in client.get(f"/api/documents/{first_id}/results").json()["validation"]["invoices"][0]["issues"])
+        done.clear()
+        assert client.post(f"/api/documents/{second_id}/reprocess").status_code == 202
+        assert done.wait(15)
+        first_result = client.get(f"/api/documents/{first_id}/results").json()
+        second_result = client.get(f"/api/documents/{second_id}/results").json()
+        assert not any(issue["code"] == "DUPLICATE_INVOICE" for issue in first_result["validation"]["invoices"][0]["issues"])
+        assert not any(issue["code"] == "DUPLICATE_INVOICE" for issue in second_result["validation"]["invoices"][0]["issues"])
+        assert second_result["extraction"]["invoices"][0]["invoice_number"] == "B"
