@@ -21,9 +21,10 @@ from app.database.session import session_scope
 from app.document_processing.models import ProcessingStatus
 from app.storage.models import DocumentRecord, JobStatus, ProcessingJob
 from app.validation.pipeline import validate_documents
-from app.document_processing.models import DocumentMetadata, DocumentResult
+from app.document_processing.models import DocumentMetadata, DocumentResult, PageResult
 from app.document_processing.tabular_models import TabularResult
 from app.main import create_app
+from app.services.search_indexing import index_document
 from app.api.schemas import CorrectionRequest
 from app.services.correction_service import correct_document
 
@@ -109,6 +110,27 @@ def test_batch_lock_coordinates_repository_instances(repository):
         assert other.begin_batch_operation(batch)
     finally:
         other.close()
+
+
+def test_semantic_chunks_are_persisted_and_failure_preserves_prior_rows(repository):
+    record, job = make_document(repository)
+    result = DocumentResult(document_id=str(record.document_id), filename=record.original_filename,
+        file_type="pdf", status=ProcessingStatus.SUCCESS, metadata=DocumentMetadata(file_size_bytes=6),
+        pages=[PageResult(page_number=1, status=ProcessingStatus.SUCCESS, text="Invoice ABC")])
+    repository.store_processed(record.document_id, result)
+    repository.update_batch([duplicate_result(record, "Example", "A")], job)
+    assert index_document(repository, record.document_id, embed=lambda _: [0.1] * 768) == 1
+    with session_scope(repository.factory) as session:
+        chunk = session.scalar(select(models.SearchChunk).join(models.ProcessingAttempt).where(models.ProcessingAttempt.document_id == record.document_id))
+        assert chunk.content.endswith("Invoice ABC")
+        assert chunk.sources[0]["page_numbers"] == [1]
+        assert len(chunk.embedding) == 768
+    def fail(_):
+        raise RuntimeError("controlled failure")
+    with pytest.raises(RuntimeError):
+        index_document(repository, record.document_id, embed=fail)
+    with session_scope(repository.factory) as session:
+        assert len(session.scalars(select(models.SearchChunk).join(models.ProcessingAttempt).where(models.ProcessingAttempt.document_id == record.document_id)).all()) == 1
 
 
 def test_restart_marks_interrupted_job_failed_and_recovers_queued(repository):
