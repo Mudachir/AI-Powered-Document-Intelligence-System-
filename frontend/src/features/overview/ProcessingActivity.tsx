@@ -1,6 +1,9 @@
 import { useBatches } from '@/features/documents/batchContext'
 import { aggregateBatch, aggregateStage } from '@/features/documents/processingAggregation'
 import type { ProcessingStage } from '@/types/api'
+import { ExtractedData } from '@/features/documents/ExtractedData'
+import { ReprocessButton } from '@/features/documents/ReprocessButton'
+import { Check } from 'lucide-react'
 
 const stages: { id: ProcessingStage; name: string; description: string }[] = [
   { id: 'document_processing', name: 'Document processing', description: 'File intake, OCR and spreadsheet parsing.' },
@@ -21,14 +24,14 @@ export function ProcessingActivity() {
       const valid = docs.filter(doc => doc.status?.validation_status === 'valid').length
       const review = docs.filter(doc => doc.status?.validation_status === 'requires_review').length
       const unknownValidation = docs.filter(doc => !doc.status?.validation_status || doc.status.validation_status === 'not_validated').length
-      return <article className="activity-batch" key={batch.batch_id}>
+      return <div key={batch.batch_id}><article className="activity-batch">
         <div className="activity-batch-heading"><div><strong>{batch.total_documents} document{batch.total_documents === 1 ? '' : 's'}</strong><small>Batch {batch.batch_id}</small></div><strong className={summary.terminal ? (summary.failed || summary.partial ? 'activity-warning' : 'activity-success') : 'activity-active'}>{summary.label}</strong></div>
-        {stages.map((stage, index) => { const result = aggregateStage(docs, stage.id); return <div className="activity-stage" key={stage.id}><span className="stage-number">{index + 1}</span><div><strong>{stage.name}</strong><small>{stage.description}</small></div><span className="stage-status">{result.label}{result.active > 0 && ` · ${result.active} active`}{result.successful > 0 && ` · ${result.successful} confirmed complete`}</span></div> })}
+        {stages.map((stage, index) => { const result = aggregateStage(docs, stage.id); return <div className="activity-stage" key={stage.id}><span className={`stage-number ${result.label === 'Completed' ? 'stage-completed' : result.label === 'Finished with issues' ? 'stage-warning' : result.label === 'In progress' ? '' : 'stage-neutral'}`}>{result.label === 'Completed' ? <Check size={16} /> : index + 1}</span><div><strong>{stage.name}</strong><small>{stage.description}</small></div><span className="stage-status">{result.label}{result.active > 0 && ` · ${result.active} active`}{result.successful > 0 && ` · ${result.successful} confirmed complete`}</span></div> })}
         <div className="activity-foot">{summary.completed} completed · {summary.active} active · {summary.partial} partial · {summary.failed} failed{summary.unknown > 0 && ` · ${summary.unknown} unconfirmed`}</div>
         {summary.terminal && <p className="activity-validation">Validation: {valid} valid · {review} require review · {unknownValidation} unavailable or not validated.</p>}
-        <ul className="activity-documents">{docs.map(doc => <li key={doc.initial.document_id}><span>{doc.initial.filename}</span><span>{doc.status?.status ?? doc.initial.status}{doc.status && ` · attempt ${doc.status.attempt}`}{doc.unavailable && ' · status unavailable (last known)'}</span>{doc.status?.error && <small>{/^[A-Z][A-Z0-9_]{0,63}$/.test(doc.status.error.code) ? doc.status.error.code : 'PROCESSING_ERROR'}: {safeErrors[doc.status.error.code] ?? 'Processing was unsuccessful or incomplete.'}</small>}</li>)}</ul>
+        <ul className="activity-documents">{docs.map(doc => <li key={doc.initial.document_id}><span>{doc.initial.filename}</span><span>{doc.status?.status ?? doc.initial.status}{doc.status && ` · attempt ${doc.status.attempt}`}{doc.unavailable && ' · status unavailable (last known)'}</span>{summary.terminal && (doc.status?.status === 'failed' || doc.status?.status === 'partial_success') && <ReprocessButton id={doc.initial.document_id} />}{doc.status?.error && <small>{/^[A-Z][A-Z0-9_]{0,63}$/.test(doc.status.error.code) ? doc.status.error.code : 'PROCESSING_ERROR'}: {safeErrors[doc.status.error.code] ?? 'Processing was unsuccessful or incomplete.'}</small>}</li>)}</ul>
         {summary.unavailable && <button className="button secondary" onClick={retryStatuses}>Retry status checks</button>}
-      </article>
+      </article><ExtractedData batch={batch} /></div>
     })}
   </section>
 }
