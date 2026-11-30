@@ -122,7 +122,14 @@ class LineItemUpdate(BaseModel):
 
 
 class CorrectionRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"example": {
+        "revision": 1, "invoice_index": 0,
+        "fields": {"subtotal": "100.00", "tax": "10.00", "total": "110.00"},
+        "line_item_updates": [{"line_item_index": 0, "fields": {
+            "quantity": "2", "unit_price": "50.00", "amount": "100.00"
+        }}],
+        "reason": "Verified against the original invoice",
+    }})
     revision: int = Field(ge=1, strict=True)
     invoice_index: int = Field(ge=0, strict=True)
     fields: InvoiceFields = Field(default_factory=InvoiceFields)
