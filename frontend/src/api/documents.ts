@@ -14,7 +14,11 @@ export async function searchDocuments(query: DocumentSearchParams = {}, signal?:
   if (!result || !Number.isInteger(result.total) || result.total < 0 || !Array.isArray(result.documents)) throw new Error('The document service returned an invalid search response.')
   return result
 }
-export const getDocumentStatus = (id: string, signal?: AbortSignal) => apiRequest<DocumentStatusResponse>(`documents/${encodeURIComponent(id)}/status`, { signal })
+export async function getDocumentStatus(id: string, signal?: AbortSignal) {
+  const result = await apiRequest<DocumentStatusResponse>(`documents/${encodeURIComponent(id)}/status`, { signal })
+  if (!result || result.document_id !== id || !['queued', 'processing', 'completed', 'partial_success', 'failed'].includes(result.status) || ![null, 'document_processing', 'ai_extraction', 'financial_validation'].includes(result.stage) || ![null, 'valid', 'requires_review', 'not_validated'].includes(result.validation_status) || !Number.isInteger(result.attempt)) throw new Error('The document service returned an invalid status response.')
+  return result
+}
 export const getDocumentResults = (id: string, signal?: AbortSignal) => apiRequest<DocumentResultsResponse>(`documents/${encodeURIComponent(id)}/results`, { signal })
 export const correctDocument = (id: string, body: CorrectionRequest, signal?: AbortSignal) => apiRequest<CorrectionResponse>(`documents/${encodeURIComponent(id)}/corrections`, { method: 'PATCH', body, signal })
 export const reprocessDocument = (id: string, signal?: AbortSignal) => apiRequest<ReprocessResponse>(`documents/${encodeURIComponent(id)}/reprocess`, { method: 'POST', signal })

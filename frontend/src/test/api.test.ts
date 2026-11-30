@@ -6,7 +6,7 @@ import { server } from '@/mocks/server'
 
 describe('API and mocks', () => {
   it('uses the configured API base and parses health JSON', async () => {
-    expect(API_BASE_URL).toBe('http://127.0.0.1:8000/api')
+    expect(API_BASE_URL).toBe(`${window.location.origin}/api`)
     await expect(getHealth()).resolves.toEqual({ status: 'ok' })
   })
 
