@@ -1,8 +1,12 @@
 """Centralized settings for document processing."""
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from types import MappingProxyType
 from typing import Mapping
+import os
+
+from dotenv import dotenv_values
 
 
 @dataclass(frozen=True)
@@ -81,3 +85,45 @@ class ProcessingConfig:
 
 
 DEFAULT_CONFIG = ProcessingConfig()
+
+
+def gemini_api_key() -> str | None:
+    """Use the environment first, then the repository-root local .env file."""
+    if "GEMINI_API_KEY" in os.environ:
+        return os.environ["GEMINI_API_KEY"]
+    env_file = Path(__file__).resolve().parents[2] / ".env"
+    return dotenv_values(env_file, interpolate=False).get("GEMINI_API_KEY")
+
+
+@dataclass(frozen=True)
+class APIConfig:
+    """Limits for future API operations; the temporary parent must exist."""
+
+    max_files_per_upload: int = 10
+    max_file_size: int = 100 * 1024 * 1024
+    max_total_upload_size: int = 250 * 1024 * 1024
+    max_queued_batch_jobs: int = 10
+    max_concurrent_processing_workers: int = 1
+    default_search_page_size: int = 20
+    max_search_page_size: int = 100
+    temporary_storage_directory: Path | None = None
+
+    def __post_init__(self) -> None:
+        """Reject invalid limits and contradictory size or pagination settings."""
+        names = (
+            "max_files_per_upload", "max_file_size", "max_total_upload_size",
+            "max_queued_batch_jobs", "max_concurrent_processing_workers",
+            "default_search_page_size", "max_search_page_size",
+        )
+        for name in names:
+            value = getattr(self, name)
+            if type(value) is not int or value <= 0:
+                raise ValueError(f"{name} must be a positive integer.")
+        if self.max_file_size > self.max_total_upload_size:
+            raise ValueError("Maximum file size exceeds total upload limit.")
+        if self.default_search_page_size > self.max_search_page_size:
+            raise ValueError("Default search page size exceeds maximum.")
+        if self.temporary_storage_directory is not None:
+            object.__setattr__(
+                self, "temporary_storage_directory", Path(self.temporary_storage_directory)
+            )
