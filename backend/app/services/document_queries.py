@@ -26,6 +26,7 @@ def document_status(repository: DocumentRepository, document_id: UUID):
         raise HTTPException(status_code=404) from None
     if result.error:
         safe_messages = {
+            "PROCESSING_INTERRUPTED": "Document processing was interrupted.",
             "GEMINI_CONFIGURATION_ERROR": "Extraction service configuration is unavailable.",
             "DOCUMENT_PROCESSING_FAILED": "Document processing failed.",
             "EXTRACTION_INCOMPLETE": "Information extraction was unsuccessful or incomplete.",

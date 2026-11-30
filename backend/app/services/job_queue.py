@@ -5,7 +5,7 @@ import logging
 from uuid import UUID
 
 from app.services.processing_service import fail_job, process_job
-from app.storage.temporary import TemporaryDocumentRepository
+from app.storage.repository import DocumentRepository
 
 logger = logging.getLogger(__name__)
 
@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 class JobQueue:
     """Sequential jobs run in threads; shutdown waits for queued and active jobs."""
 
-    def __init__(self, repository: TemporaryDocumentRepository, capacity: int, workers: int):
+    def __init__(self, repository: DocumentRepository, capacity: int, workers: int):
         self.repository = repository
         self.queue: asyncio.Queue[UUID | None] = asyncio.Queue(maxsize=capacity)
         self.admission_lock = asyncio.Lock()

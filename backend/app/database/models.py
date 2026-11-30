@@ -52,6 +52,7 @@ class Document(IdMixin, CreatedMixin, Base):
     result_revision: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     validation_status: Mapped[str | None] = mapped_column(String(32))
     header_sheets: Mapped[list[Any]] = mapped_column(JSONB, nullable=False, server_default=sql_text("'[]'::jsonb"))
+    state_payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=sql_text("'{}'::jsonb"))
     error: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     processing_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

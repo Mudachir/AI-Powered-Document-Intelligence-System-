@@ -9,7 +9,7 @@ from app.ai_extraction.pipeline import extract_document
 from app.document_processing.models import ProcessingError, ProcessingStatus
 from app.document_processing.router import process_document
 from app.storage.models import JobStatus, ProcessingStage, SafeError, utc_now
-from app.storage.temporary import TemporaryDocumentRepository
+from app.storage.repository import DocumentRepository
 from app.validation.pipeline import validate_documents
 from app.config import gemini_api_key
 
@@ -24,7 +24,7 @@ def _failed_extraction(record, code: str, message: str) -> InvoiceExtractionResu
     )
 
 
-def process_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
+def process_job(repository: DocumentRepository, job_id: UUID) -> None:
     """Process each document independently, then validate the complete batch."""
     job = repository.get_job(job_id)
     job.status = JobStatus.PROCESSING
@@ -174,7 +174,7 @@ def process_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
         repository.update_batch(records, job)
 
 
-def fail_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
+def fail_job(repository: DocumentRepository, job_id: UUID) -> None:
     """Finalize any still-active records after an unexpected worker failure."""
     job = repository.get_job(job_id)
     if job.is_reprocessing:
