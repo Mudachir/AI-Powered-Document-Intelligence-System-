@@ -13,6 +13,7 @@ from app.storage.models import DocumentRecord, ProcessingJob, utc_now
 from app.document_processing.models import DocumentResult
 from app.document_processing.tabular_models import TabularResult
 from copy import deepcopy
+from app.api.schemas import DocumentStatusResponse, SearchDocument
 
 
 class TemporaryDocumentRepository:
@@ -24,6 +25,7 @@ class TemporaryDocumentRepository:
         self._documents: dict[UUID, DocumentRecord] = {}
         self._jobs: dict[UUID, ProcessingJob] = {}
         self._processed: dict[UUID, DocumentResult | TabularResult] = {}
+        self._search_content: dict[UUID, tuple[str, ...]] = {}
         self._lock = RLock()
         self._closed = False
 
@@ -49,6 +51,48 @@ class TemporaryDocumentRepository:
         with self._lock:
             self._ensure_open()
             return self._documents[self._id(document_id)].model_copy(deep=True)
+
+    def get_document_status(self, document_id: UUID) -> DocumentStatusResponse:
+        """Copy only fields required for frequent status polling."""
+        with self._lock:
+            self._ensure_open()
+            record = self._documents[self._id(document_id)]
+            return DocumentStatusResponse(
+                document_id=record.document_id, batch_id=record.batch_id,
+                filename=record.original_filename, file_type=record.file_type,
+                status=record.status, stage=record.current_stage,
+                attempt=record.processing_attempt, validation_status=record.validation_status,
+                created_at=record.created_at, started_at=record.processing_started_at,
+                updated_at=record.updated_at, completed_at=record.processing_completed_at,
+                error=record.error.model_copy(deep=True) if record.error else None,
+            )
+
+    def search_snapshot(self) -> list[tuple[SearchDocument, tuple[str, ...]]]:
+        """Capture search projections atomically, without copying stored DataFrames."""
+        with self._lock:
+            self._ensure_open()
+            snapshots = []
+            for record in self._documents.values():
+                extraction = record.current_extraction
+                terms = [record.original_filename, *self._search_content.get(record.document_id, ())]
+                if extraction:
+                    for invoice in extraction.invoices:
+                        terms.extend(value for value in (
+                            invoice.invoice_number, invoice.supplier_name, invoice.customer_name
+                        ) if value)
+                        terms.extend(item.description for item in invoice.line_items if item.description)
+                summary = SearchDocument(
+                    document_id=record.document_id, batch_id=record.batch_id,
+                    filename=record.original_filename, file_type=record.file_type,
+                    file_size=record.file_size_bytes, status=record.status,
+                    validation_status=record.validation_status,
+                    invoice_count=len(extraction.invoices) if extraction else 0,
+                    validation_issue_count=record.validation_result.issue_count if record.validation_result else 0,
+                    attempt=record.processing_attempt, created_at=record.created_at,
+                    updated_at=record.updated_at,
+                )
+                snapshots.append((summary, tuple(terms)))
+            return snapshots
 
     def update_document(self, record: DocumentRecord) -> DocumentRecord:
         with self._lock:
@@ -137,15 +181,26 @@ class TemporaryDocumentRepository:
                 (self.directory / str(document_id)).unlink(missing_ok=True)
                 self._documents.pop(document_id, None)
                 self._processed.pop(document_id, None)
+                self._search_content.pop(document_id, None)
 
     def store_processed(self, document_id: UUID, result: DocumentResult | TabularResult) -> None:
         """Retain an isolated Task 1 result, including tabular DataFrames."""
+        copy = deepcopy(result)
+        if isinstance(copy, DocumentResult):
+            terms = tuple(page.text for page in copy.pages if page.text)
+        else:
+            terms = tuple(
+                str(value) for frame in copy.dataframes.values()
+                for row in frame.itertuples(index=False, name=None)
+                for value in row if value is not None
+            )
         with self._lock:
             self._ensure_open()
             document_id = self._id(document_id)
             if document_id not in self._documents:
                 raise KeyError(document_id)
-            self._processed[document_id] = deepcopy(result)
+            self._processed[document_id] = copy
+            self._search_content[document_id] = terms
 
     def get_processed(self, document_id: UUID) -> DocumentResult | TabularResult:
         with self._lock:
@@ -176,4 +231,5 @@ class TemporaryDocumentRepository:
                 self._documents.clear()
                 self._jobs.clear()
                 self._processed.clear()
+                self._search_content.clear()
                 self._closed = True

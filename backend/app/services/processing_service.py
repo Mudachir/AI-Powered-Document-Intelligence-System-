@@ -1,6 +1,7 @@
 """Run existing processing, extraction and batch validation off the event loop."""
 
 from uuid import UUID
+import logging
 
 from app.ai_extraction.gemini_client import initialize_gemini_client
 from app.ai_extraction.models import InvoiceExtractionResult
@@ -10,6 +11,9 @@ from app.document_processing.router import process_document
 from app.storage.models import JobStatus, ProcessingStage, SafeError, utc_now
 from app.storage.temporary import TemporaryDocumentRepository
 from app.validation.pipeline import validate_documents
+from app.config import gemini_api_key
+
+logger = logging.getLogger(__name__)
 
 
 def _failed_extraction(record, code: str, message: str) -> InvoiceExtractionResult:
@@ -52,12 +56,14 @@ def process_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
                 extraction = _failed_extraction(record, "DOCUMENT_PROCESSING_FAILED", "Document processing failed.")
                 extraction.errors = list(result.errors) + extraction.errors
                 extraction.warnings = list(result.warnings)
+                logger.warning("document_id=%s stage=document_processing code=DOCUMENT_PROCESSING_FAILED", document_id)
             else:
                 if client is None and not client_failed:
                     try:
-                        client = initialize_gemini_client()
-                    except Exception:
+                        client = initialize_gemini_client(api_key=gemini_api_key())
+                    except Exception as error:
                         client_failed = True
+                        logger.warning("document_id=%s stage=ai_extraction code=GEMINI_UNAVAILABLE exception_type=%s", document_id, type(error).__name__)
                 if client is None:
                     extraction = _failed_extraction(record, "GEMINI_UNAVAILABLE", "Extraction service is unavailable.")
                     extraction.errors = list(result.errors) + extraction.errors
@@ -68,9 +74,16 @@ def process_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
                     )
                 if extraction.document_id != str(document_id):
                     raise ValueError("Extraction result identifier mismatch.")
-        except Exception:
-            outcomes[document_id] = ProcessingStatus.FAILED
-            extraction = _failed_extraction(record, "DOCUMENT_PIPELINE_ERROR", "Document processing failed unexpectedly.")
+                if extraction.status != ProcessingStatus.SUCCESS:
+                    logger.warning("document_id=%s stage=ai_extraction code=EXTRACTION_INCOMPLETE", document_id)
+        except Exception as error:
+            extraction_failure = record.current_stage == ProcessingStage.AI_EXTRACTION
+            code = "EXTRACTION_ERROR" if extraction_failure else "DOCUMENT_PIPELINE_ERROR"
+            message = "Information extraction failed unexpectedly." if extraction_failure else "Document processing failed unexpectedly."
+            if not extraction_failure:
+                outcomes[document_id] = ProcessingStatus.FAILED
+            logger.error("document_id=%s stage=%s code=%s exception_type=%s", document_id, record.current_stage.value, code, type(error).__name__)
+            extraction = _failed_extraction(record, code, message)
         extractions[document_id] = extraction
         record = repository.get_document(document_id)
         record.original_extraction = extraction.model_copy(deep=True)
@@ -85,7 +98,8 @@ def process_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
         validations = {UUID(item.document_id): item for item in validation.documents}
         if set(validations) != set(job.document_ids):
             raise ValueError("Validation result identifier mismatch.")
-    except Exception:
+    except Exception as error:
+        logger.error("job_id=%s stage=financial_validation code=VALIDATION_FAILED exception_type=%s", job_id, type(error).__name__)
         validations = {}
 
     records = []
@@ -107,7 +121,13 @@ def process_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
             else:
                 record.status = JobStatus.COMPLETED
             if record.status != JobStatus.COMPLETED:
-                record.error = SafeError(code="PROCESSING_INCOMPLETE", message="Document processing or extraction was incomplete.")
+                codes = {error.error_code for error in extraction.errors}
+                if "GEMINI_UNAVAILABLE" in codes:
+                    record.error = SafeError(code="GEMINI_CONFIGURATION_ERROR", message="Extraction service configuration is unavailable.")
+                elif "DOCUMENT_PROCESSING_FAILED" in codes or "DOCUMENT_PIPELINE_ERROR" in codes:
+                    record.error = SafeError(code="DOCUMENT_PROCESSING_FAILED", message="Document processing failed.")
+                else:
+                    record.error = SafeError(code="EXTRACTION_INCOMPLETE", message="Information extraction was unsuccessful or incomplete.")
         record.processing_completed_at = utc_now()
         record.current_stage = None
         records.append(record)

@@ -90,6 +90,39 @@ def test_explicit_sheet_headers_are_stored_by_index(tmp_path, fake_worker):
         assert len(app.state.repository.list_documents()) == 1
 
 
+@pytest.mark.parametrize(
+    ("form_data", "expected_headers"),
+    [(None, []), ({"header_sheets_by_index": ""}, []),
+     ({"header_sheets_by_index": '{"1": ["Invoices"]}'}, ["Invoices"])],
+)
+def test_swagger_upload_schema_and_multiple_file_contract(
+    tmp_path, fake_worker, form_data, expected_headers
+):
+    app = create_app(APIConfig(temporary_storage_directory=tmp_path))
+    with TestClient(app) as client:
+        schema = client.get("/openapi.json").json()
+        body = schema["paths"]["/api/documents/upload"]["post"]["requestBody"]
+        reference = body["content"]["multipart/form-data"]["schema"]["$ref"]
+        upload = schema["components"]["schemas"][reference.rsplit("/", 1)[-1]]
+        assert upload["properties"]["files"]["items"] == {
+            "type": "string", "format": "binary"
+        }
+        assert upload["properties"]["files"]["type"] == "array"
+        assert upload["properties"]["header_sheets_by_index"]["default"] == ""
+        assert upload["required"] == ["files"]
+        response = client.post(
+            "/api/documents/upload",
+            files=[("files", ("first.pdf", b"%PDF-first")),
+                   ("files", ("second.xlsx", b"PK\x03\x04second"))],
+            data=form_data,
+        )
+        assert response.status_code == 202
+        documents = response.json()["documents"]
+        assert [item["filename"] for item in documents] == ["first.pdf", "second.xlsx"]
+        record = app.state.repository.get_document(UUID(documents[1]["document_id"]))
+        assert record.header_sheets == expected_headers
+
+
 @pytest.mark.parametrize(("files", "status"), [
     ([('files', ('empty.pdf', b''))], 400),
     ([('files', ('file.txt', b'text'))], 415),
@@ -185,7 +218,7 @@ def test_processing_service_uses_ids_and_batch_validation(tmp_path, monkeypatch)
             )
 
         monkeypatch.setattr("app.services.processing_service.process_document", process)
-        monkeypatch.setattr("app.services.processing_service.initialize_gemini_client", lambda: object())
+        monkeypatch.setattr("app.services.processing_service.initialize_gemini_client", lambda **kwargs: object())
         monkeypatch.setattr("app.services.processing_service.extract_document", extract)
         process_job(repo, job.job_id)
         assert repo.get_job(job.job_id).status == JobStatus.COMPLETED
@@ -229,7 +262,7 @@ def test_actual_pdf_excel_processing_and_mocked_gemini(tmp_path, monkeypatch):
         repo.create_job(job)
         client = Mock()
         client.models.count_tokens.return_value.total_tokens = 100
-        monkeypatch.setattr("app.services.processing_service.initialize_gemini_client", lambda: client)
+        monkeypatch.setattr("app.services.processing_service.initialize_gemini_client", lambda **kwargs: client)
         prompts = []
 
         def extraction(result, client, *, header_sheets):
@@ -276,7 +309,7 @@ def test_failed_and_partial_documents_remain_terminal(tmp_path, monkeypatch, val
                                   metadata=DocumentMetadata(file_size_bytes=len(content)))
 
         monkeypatch.setattr("app.services.processing_service.process_document", process)
-        monkeypatch.setattr("app.services.processing_service.initialize_gemini_client", lambda: object())
+        monkeypatch.setattr("app.services.processing_service.initialize_gemini_client", lambda **kwargs: object())
         monkeypatch.setattr("app.services.processing_service.extract_document", lambda result, client, **kwargs: InvoiceExtractionResult(
             document_id=result.document_id, filename=result.filename, status=ProcessingStatus.PARTIAL_SUCCESS,
             invoices=[InvoiceData(invoice_number="001")],

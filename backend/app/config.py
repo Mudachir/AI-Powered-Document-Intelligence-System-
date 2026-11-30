@@ -4,6 +4,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 from typing import Mapping
+import os
+
+from dotenv import dotenv_values
 
 
 @dataclass(frozen=True)
@@ -82,6 +85,14 @@ class ProcessingConfig:
 
 
 DEFAULT_CONFIG = ProcessingConfig()
+
+
+def gemini_api_key() -> str | None:
+    """Use the environment first, then the repository-root local .env file."""
+    if "GEMINI_API_KEY" in os.environ:
+        return os.environ["GEMINI_API_KEY"]
+    env_file = Path(__file__).resolve().parents[2] / ".env"
+    return dotenv_values(env_file, interpolate=False).get("GEMINI_API_KEY")
 
 
 @dataclass(frozen=True)

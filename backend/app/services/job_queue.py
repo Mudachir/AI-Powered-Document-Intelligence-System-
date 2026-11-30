@@ -1,10 +1,13 @@
 """Application-scoped bounded queue with graceful thread-aware shutdown."""
 
 import asyncio
+import logging
 from uuid import UUID
 
 from app.services.processing_service import fail_job, process_job
 from app.storage.temporary import TemporaryDocumentRepository
+
+logger = logging.getLogger(__name__)
 
 
 class JobQueue:
@@ -35,11 +38,12 @@ class JobQueue:
                     return
                 try:
                     await asyncio.to_thread(process_job, self.repository, job_id)
-                except Exception:
+                except Exception as error:
+                    logger.error("job_id=%s code=JOB_FAILED exception_type=%s", job_id, type(error).__name__)
                     try:
                         await asyncio.to_thread(fail_job, self.repository, job_id)
-                    except Exception:
-                        pass
+                    except Exception as finalization_error:
+                        logger.error("job_id=%s code=JOB_FINALIZATION_FAILED exception_type=%s", job_id, type(finalization_error).__name__)
             finally:
                 self.queue.task_done()
 
