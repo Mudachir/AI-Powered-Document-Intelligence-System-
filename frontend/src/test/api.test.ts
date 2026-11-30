@@ -40,7 +40,7 @@ describe('API and mocks', () => {
 
   it('sends multipart without an explicit content type and forwards the signal', async () => {
     const signal = new AbortController().signal
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ batch_id: 'b', job_id: 'j', total_documents: 0, documents: [] }), { status: 202 }))
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ batch_id: 'b', job_id: 'j', total_documents: 1, documents: [{ document_id: 'd', filename: 'sample.pdf', status: 'queued' }] }), { status: 202 }))
     await uploadDocuments([new File(['hello'], 'sample.pdf')], undefined, signal)
     const init = fetchSpy.mock.calls[0][1]
     expect(init?.body).toBeInstanceOf(FormData)
