@@ -18,7 +18,7 @@ export function OverviewPage() {
     { label: 'Processing', value: summary.processing, caption: 'Queued and in progress', icon: Clock3 },
     { label: 'Completed', value: summary.completed, caption: 'Processing completed', icon: CheckCircle2 },
     { label: 'Requires attention', value: summary.attention, caption: summary.attention === undefined ? 'Counts unavailable' : `${summary.review} review · ${summary.failed} failed · ${summary.partial} partial (may overlap)`, icon: AlertCircle },
-    { label: 'Approved', value: undefined, caption: 'Available when approval is supported', icon: ShieldCheck },
+    { label: 'Approved', value: undefined, caption: 'Document approval count unavailable', icon: ShieldCheck },
   ]
   return <>
     <div className="overview-heading"><div className="page-heading"><h1>Overview</h1><p>Upload, process, review and approve your documents.</p></div><button ref={primaryTrigger} className="button primary" onClick={event => openDialog(event.currentTarget)}><Plus size={18} /> Upload Documents</button></div>

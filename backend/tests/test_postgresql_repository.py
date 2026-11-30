@@ -2,6 +2,7 @@
 
 import os
 from decimal import Decimal
+from datetime import date
 from uuid import UUID, uuid4
 from threading import Event
 from concurrent.futures import ThreadPoolExecutor
@@ -13,7 +14,7 @@ from sqlalchemy import select, text
 from sqlalchemy.engine import make_url
 from fastapi.testclient import TestClient
 
-from app.ai_extraction.models import InvoiceData, InvoiceExtractionResult
+from app.ai_extraction.models import InvoiceData, InvoiceExtractionResult, InvoiceLineItem
 from app.database import models
 from app.database.repository import PostgreSQLDocumentRepository
 from app.database.session import session_scope
@@ -391,3 +392,118 @@ def test_http_reprocess_reconciles_cross_batch_duplicates(tmp_path, monkeypatch)
         assert not any(issue["code"] == "DUPLICATE_INVOICE" for issue in first_result["validation"]["invoices"][0]["issues"])
         assert not any(issue["code"] == "DUPLICATE_INVOICE" for issue in second_result["validation"]["invoices"][0]["issues"])
         assert second_result["extraction"]["invoices"][0]["invoice_number"] == "B"
+
+
+def test_approval_persists_and_duplicate_invalidates_it(repository):
+    first, job = make_document(repository)
+    first = duplicate_result(first, "Example", "APP-1")
+    invoice = first.current_extraction.invoices[0]
+    invoice.invoice_date = date(2026, 1, 1)
+    invoice.customer_name = "Customer"
+    invoice.subtotal, invoice.tax, invoice.total = Decimal("10"), Decimal("1"), Decimal("11")
+    invoice.currency = "USD"
+    invoice.line_items = [InvoiceLineItem(description="Item", quantity=Decimal("1"), unit_price=Decimal("10"), amount=Decimal("10"))]
+    other_invoice = invoice.model_copy(deep=True)
+    other_invoice.invoice_number = "APP-2"
+    first.current_extraction.invoices.append(other_invoice)
+    first.original_extraction = first.current_extraction.model_copy(deep=True)
+    first.validation_result = validate_documents([first.current_extraction]).documents[0]
+    first.validation_status = first.validation_result.status
+    assert first.validation_status.value == "valid"
+    repository.update_batch([first], job)
+    response = correct_document(repository, first.document_id, CorrectionRequest(revision=1, invoice_index=0, reason="Reviewed", approve=True))
+    assert response.revision == 2
+    assert repository.get_document(first.document_id).approval_history[-1].approved
+    other = PostgreSQLDocumentRepository(os.environ["TEST_DATABASE_URL"], repository.directory)
+    try:
+        assert other.get_document(first.document_id).approval_history[-1].approved
+    finally:
+        other.close()
+    correct_document(repository, first.document_id, CorrectionRequest(
+        revision=2, invoice_index=1, fields={"invoice_number": "APP-3"}, reason="Checked"))
+    assert repository.get_document(first.document_id).approval_history[-1].approved
+    second, second_job = make_document(repository)
+    repository.update_batch([duplicate_result(second, "example", "app-1")], second_job)
+    first = repository.get_document(first.document_id)
+    assert [event.approved for event in first.approval_history] == [True, False]
+    assert first.approval_history[-1].revision == first.result_revision
+    with pytest.raises(Exception) as error:
+        correct_document(repository, first.document_id, CorrectionRequest(revision=first.result_revision, invoice_index=0, reason="Reviewed", approve=True))
+    assert getattr(error.value, "code", None) == "APPROVAL_BLOCKED"
+    second = repository.get_document(second.document_id)
+    correct_document(repository, second.document_id, CorrectionRequest(revision=second.result_revision, invoice_index=0, fields={"invoice_number": "different"}, reason="Checked"))
+    first = repository.get_document(first.document_id)
+    correct_document(repository, first.document_id, CorrectionRequest(revision=first.result_revision, invoice_index=0, reason="Reviewed again", approve=True))
+    first = repository.get_document(first.document_id)
+    correct_document(repository, first.document_id, CorrectionRequest(revision=first.result_revision, invoice_index=0, fields={"total": "12"}, reason="Checked"))
+    first = repository.get_document(first.document_id)
+    assert [event.approved for event in first.approval_history] == [True, False, True, False]
+
+
+def test_reprocessing_retains_and_invalidates_approval_history(repository):
+    record, job = make_document(repository)
+    record = duplicate_result(record, "Example", "A")
+    invoice = record.current_extraction.invoices[0]
+    invoice.invoice_date, invoice.customer_name, invoice.currency = date(2026, 1, 1), "Customer", "USD"
+    invoice.subtotal, invoice.tax, invoice.total = Decimal("10"), Decimal("1"), Decimal("11")
+    invoice.line_items = [InvoiceLineItem(description="Item", quantity=Decimal("1"), unit_price=Decimal("10"), amount=Decimal("10"))]
+    record.original_extraction = record.current_extraction.model_copy(deep=True)
+    record.validation_result = validate_documents([record.current_extraction]).documents[0]
+    record.validation_status = record.validation_result.status
+    repository.update_batch([record], job)
+    correct_document(repository, record.document_id, CorrectionRequest(revision=1, invoice_index=0, reason="Reviewed", approve=True))
+    record = repository.get_document(record.document_id)
+    record.status = JobStatus.PARTIAL_SUCCESS
+    repository.update_document(record)
+    new_job = ProcessingJob(batch_id=record.batch_id, document_ids=[record.document_id], is_reprocessing=True)
+    record.status, record.processing_attempt = JobStatus.QUEUED, 2
+    repository.admit_reprocessing(new_job, record)
+    record = repository.get_document(record.document_id)
+    old_revision = record.result_revision
+    record.current_extraction.invoices[0].invoice_number = "B"
+    record.original_extraction = record.current_extraction.model_copy(deep=True)
+    record.validation_result = validate_documents([record.current_extraction]).documents[0]
+    record.validation_status = record.validation_result.status
+    record.status = JobStatus.COMPLETED
+    record.result_revision += 1
+    repository.update_batch([record], new_job, expected_revisions={record.document_id: old_revision})
+    history = repository.get_document(record.document_id).approval_history
+    assert [event.approved for event in history] == [True, False]
+    assert history[0].reviewed_revision == 2
+
+
+def test_http_approval_only_and_stale_revision(tmp_path, monkeypatch):
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("TEST_DATABASE_URL is not configured")
+    if not (make_url(url).database or "").startswith("docintel_test_"):
+        pytest.fail("A separately created docintel_test_* database is required")
+    monkeypatch.setenv("DATABASE_URL", url)
+    monkeypatch.setenv("DOCUMENT_STORAGE_DIR", str(tmp_path))
+    done = Event()
+    from app.services.processing_service import process_job
+
+    def run(repo, job_id):
+        try:
+            process_job(repo, job_id)
+        finally:
+            done.set()
+
+    invoice = InvoiceData(invoice_number="HTTP-APPROVAL", invoice_date=date(2026, 1, 1), supplier_name="Supplier", customer_name="Customer", subtotal=Decimal("10"), tax=Decimal("1"), total=Decimal("11"), currency="USD", line_items=[InvoiceLineItem(description="Item", quantity=Decimal("1"), unit_price=Decimal("10"), amount=Decimal("10"))])
+    monkeypatch.setattr("app.services.job_queue.process_job", run)
+    monkeypatch.setattr("app.services.processing_service.initialize_gemini_client", lambda **kwargs: object())
+    monkeypatch.setattr("app.services.processing_service.process_document", lambda filename, content, document_id: DocumentResult(document_id=document_id, filename=filename, file_type="pdf", status=ProcessingStatus.SUCCESS, metadata=DocumentMetadata(file_size_bytes=len(content))))
+    monkeypatch.setattr("app.services.processing_service.extract_document", lambda result, client, **kwargs: InvoiceExtractionResult(document_id=result.document_id, filename=result.filename, file_type="pdf", status=ProcessingStatus.SUCCESS, invoices=[invoice]))
+    with TestClient(create_app()) as client:
+        upload = client.post("/api/documents/upload", files={"files": ("approval.pdf", b"%PDF-test")})
+        assert upload.status_code == 202 and done.wait(15)
+        document_id = upload.json()["documents"][0]["document_id"]
+        payload = {"revision": 1, "invoice_index": 0, "reason": "Reviewed", "approve": True}
+        response = client.patch(f"/api/documents/{document_id}/corrections", json=payload)
+        assert response.status_code == 200 and response.json()["revision"] == 2
+        assert client.patch(f"/api/documents/{document_id}/corrections", json=payload).status_code == 409
+    with TestClient(create_app()) as client:
+        result = client.get(f"/api/documents/{document_id}/results")
+        assert result.status_code == 200
+        assert result.json()["approvals"][-1]["approved"] is True
+        assert result.json()["approvals"][-1]["reviewed_revision"] == 2

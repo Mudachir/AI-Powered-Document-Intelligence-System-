@@ -10,7 +10,7 @@ from app.ai_extraction.models import InvoiceDecimal, InvoiceDate
 
 from app.storage.models import SafeError
 from app.storage.models import JobStatus
-from app.storage.models import ProcessingStage, CorrectionRecord
+from app.storage.models import ProcessingStage, CorrectionRecord, InvoiceApprovalRecord
 from app.ai_extraction.models import InvoiceExtractionResult
 from app.validation.models import DocumentValidationResult, ValidationStatus
 
@@ -71,6 +71,7 @@ class DocumentResultsResponse(BaseModel):
     extraction: InvoiceExtractionResult | None
     validation: DocumentValidationResult | None
     corrections: list[CorrectionRecord]
+    approvals: list[InvoiceApprovalRecord] = Field(default_factory=list)
 
 
 class SearchDocument(BaseModel):
@@ -135,6 +136,7 @@ class CorrectionRequest(BaseModel):
     fields: InvoiceFields = Field(default_factory=InvoiceFields)
     line_item_updates: list[LineItemUpdate] = Field(default_factory=list)
     reason: StrictStr = Field(min_length=1)
+    approve: bool = False
 
     @model_validator(mode="after")
     def validate_request(self):

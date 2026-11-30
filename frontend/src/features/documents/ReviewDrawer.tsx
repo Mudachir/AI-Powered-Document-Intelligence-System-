@@ -15,24 +15,26 @@ export function ReviewDrawer({ result, invoiceIndex, close, unavailableReason }:
   const invoice = baseline.extraction!.invoices[index]; const original = baseline.original_extraction?.invoices[index]
   const issues = [...(baseline.validation?.issues ?? []), ...(baseline.validation?.invoices.find(item => item.invoice_index === index)?.issues ?? [])].filter((issue, position, all) => all.findIndex(other => JSON.stringify(other) === JSON.stringify(issue)) === position)
   const payload = buildCorrection(invoice, draft, baseline.revision, index, reason)
+  const approval = baseline.approvals?.filter(item => item.invoice_index === index).at(-1)
   const stale = conflict || !!latest || result.revision !== baseline.revision
-  const mutation = useMutation({ mutationFn: () => correctDocument(baseline.document_id, payload!), retry: false,
-    onSuccess: async response => {
-      setMessage('Correction saved. Refreshing validation…')
+  const mutation = useMutation({ mutationFn: (approve: boolean) => correctDocument(baseline.document_id, approve ? { revision: baseline.revision, invoice_index: index, reason: reason.trim(), approve: true } : payload!), retry: false,
+    onSuccess: async (response, approve) => {
+      setMessage(approve ? 'Approval saved. Refreshing validation…' : 'Correction saved. Refreshing validation…')
       for (const id of response.affected_document_ids) { void client.invalidateQueries({ queryKey: ['document-status', id] }); if (id !== baseline.document_id) void client.invalidateQueries({ queryKey: ['document-results', id] }) }
       void client.invalidateQueries({ queryKey: ['documents'] })
       try {
         const fresh = await getDocumentResults(baseline.document_id)
         client.setQueryData(['document-results', baseline.document_id], fresh)
-        setBaseline(fresh); setDraft(makeDraft(fresh.extraction!.invoices[index])); setReason(''); setLatest(null); setConflict(false); setMessage('Correction saved and validation refreshed.')
-      } catch { setMessage('Correction saved, but refreshed results are unavailable. Reload results before editing again.'); setConflict(true) }
+        setBaseline(fresh); setDraft(makeDraft(fresh.extraction!.invoices[index])); setReason(''); setLatest(null); setConflict(false); setMessage(approve ? 'Approval saved and validation refreshed.' : 'Correction saved and validation refreshed.')
+      } catch { setMessage(approve ? 'Approval saved, but refreshed results are unavailable. Reload results before editing again.' : 'Correction saved, but refreshed results are unavailable. Reload results before editing again.'); setConflict(true) }
     },
     onError: async error => {
       if (error instanceof ApiError && error.status === 409 && error.code === 'REVISION_CONFLICT') {
         setConflict(true)
         setMessage('The result revision changed. Review the latest values before applying your edits.')
         try { const fresh = await getDocumentResults(baseline.document_id); setLatest(fresh); client.setQueryData(['document-results', baseline.document_id], fresh) } catch { setMessage('The result revision changed, but the latest results could not be loaded. Your edits are preserved.') }
-      } else setMessage('The correction could not be saved. Your edits are preserved.')
+      } else if (error instanceof ApiError && error.code === 'APPROVAL_BLOCKED') setMessage('Resolve the validation issues before approving this invoice.')
+      else setMessage('The request could not be saved. Your edits are preserved.')
     },
   })
   const updateField = (key: typeof invoiceFields[number], value: string) => setDraft(current => ({ ...current, fields: { ...current.fields, [key]: value === '' ? null : value } }))
@@ -61,7 +63,7 @@ export function ReviewDrawer({ result, invoiceIndex, close, unavailableReason }:
       <h3>Line items</h3>{draft.lines.length === 0 && <p>No line items.</p>}{draft.lines.map((line, i) => <fieldset className="review-grid" key={i}><legend>Line {i + 1}</legend>{lineFields.map(key => <label key={key}>{labels[key]}<input aria-label={`Line ${i + 1} ${labels[key]}`} value={line[key] ?? ''} onChange={event => updateLine(i, key, event.target.value)} />{original?.line_items[i] && original.line_items[i][key] !== line[key] && <small>Original: {original.line_items[i][key] ?? '—'} · Saved: {invoice.line_items[i][key] ?? '—'}</small>}</label>)}</fieldset>)}
       <h3>Correction history</h3>{baseline.corrections.length === 0 ? <p>No corrections recorded.</p> : baseline.corrections.map(record => <details key={record.revision}><summary>Revision {record.revision} · {record.changed_at}</summary><p>{record.reason}</p><pre>{JSON.stringify(record.changes, null, 2)}</pre></details>)}
       <label>Correction reason<input value={reason} onChange={event => setReason(event.target.value)} /></label>{!validDraft(draft) && <p role="alert">Enter valid decimal values and an ISO date.</p>}
-      <p>Approval is unavailable until the backend supports it.</p>
-    </div><footer className="review-footer"><Dialog.Close asChild><button className="button secondary" disabled={mutation.isPending}>Cancel</button></Dialog.Close><button className="button secondary" disabled={mutation.isPending} onClick={() => { setDraft(makeDraft(invoice)); setReason('') }}>Reset changes</button><button className="button primary" disabled={!payload || !reason.trim() || !validDraft(draft) || stale || !!unavailableReason || mutation.isPending} onClick={() => mutation.mutate()}>{mutation.isPending ? 'Saving…' : 'Save & Revalidate'}</button></footer>
+      <p>Invoice approval: {approval?.approved ? 'Approved' : 'Not approved'}</p>
+    </div><footer className="review-footer"><Dialog.Close asChild><button className="button secondary" disabled={mutation.isPending}>Cancel</button></Dialog.Close><button className="button secondary" disabled={mutation.isPending} onClick={() => { setDraft(makeDraft(invoice)); setReason('') }}>Reset changes</button><button className="button primary" disabled={!payload || !reason.trim() || !validDraft(draft) || stale || !!unavailableReason || mutation.isPending} onClick={() => mutation.mutate(false)}>{mutation.isPending ? 'Saving…' : 'Save & Revalidate'}</button><button className="button secondary" disabled={!!payload || !reason.trim() || !baseline.validation || baseline.validation.extraction_status !== 'success' || issues.length > 0 || stale || !!unavailableReason || mutation.isPending || !!approval?.approved} onClick={() => mutation.mutate(true)}>Approve invoice</button></footer>
   </Dialog.Content></Dialog.Portal></Dialog.Root>
 }

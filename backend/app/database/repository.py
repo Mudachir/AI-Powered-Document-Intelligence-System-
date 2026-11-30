@@ -16,7 +16,7 @@ from app.database.processed_codec import decode_processed, encode_processed
 from app.database.session import create_database_engine, create_session_factory, session_scope
 from app.document_processing.models import DocumentResult
 from app.document_processing.tabular_models import TabularResult
-from app.storage.models import CorrectionRecord, DocumentRecord, JobStatus, ProcessingJob, SafeError, utc_now
+from app.storage.models import CorrectionRecord, DocumentRecord, InvoiceApprovalRecord, JobStatus, ProcessingJob, SafeError, utc_now
 from app.validation.models import DocumentValidationResult, ValidationIssueCode
 from app.validation.duplicate_detection import detect_duplicate_invoices
 from app.validation.pipeline import validate_documents
@@ -53,6 +53,7 @@ class PostgreSQLDocumentRepository:
     def _read_record(self, session: Session, row: db.Document) -> DocumentRecord:
         state = row.state_payload
         corrections = session.scalars(select(db.CorrectionHistory).where(db.CorrectionHistory.document_id == row.id).order_by(db.CorrectionHistory.revision)).all()
+        approvals = session.execute(select(db.InvoiceApproval, db.Invoice.invoice_index).join(db.Invoice, db.InvoiceApproval.invoice_id == db.Invoice.id).join(db.ExtractionSnapshot, db.Invoice.snapshot_id == db.ExtractionSnapshot.id).where(db.ExtractionSnapshot.document_id == row.id).order_by(db.InvoiceApproval.revision, db.InvoiceApproval.created_at)).all()
         return DocumentRecord(
             document_id=row.id, batch_id=row.batch_id, original_filename=row.original_filename,
             stored_file_reference=row.stored_file_reference, file_type=row.file_type,
@@ -65,6 +66,7 @@ class PostgreSQLDocumentRepository:
             validation_result=DocumentValidationResult.model_validate(state["validation_result"]) if state.get("validation_result") else None,
             validation_status=row.validation_status, result_revision=row.result_revision,
             correction_history=[CorrectionRecord(revision=item.revision, changed_at=item.created_at, changes=item.changes, invoice_index=item.invoice_index, line_item_indexes=item.line_item_indexes, reason=item.reason) for item in corrections],
+            approval_history=[InvoiceApprovalRecord(invoice_index=index, revision=item.revision, reviewed_revision=item.details.get("reviewed_revision", item.revision), approved=item.approved, changed_at=item.created_at, reason=item.details.get("reason", "")) for item, index in approvals],
             header_sheets=row.header_sheets, attempt_history=state.get("attempt_history", []),
         )
 
@@ -201,7 +203,8 @@ class PostgreSQLDocumentRepository:
 
     def _publish_reconciled(self, session: Session, records: list[DocumentRecord],
                             expected: dict[UUID, int] | None = None,
-                            correction: bool = False) -> list[UUID]:
+                            correction: bool = False,
+                            approval: tuple[UUID, int, str, int] | None = None) -> list[UUID]:
         """Publish current snapshots and all changed duplicate findings together."""
         self._lock_duplicate_publication(session)
         rows = session.scalars(select(db.Document).order_by(db.Document.id).with_for_update()).all()
@@ -242,23 +245,66 @@ class PostgreSQLDocumentRepository:
         if correction:
             for document_id, record in incoming.items():
                 previous = original[document_id]
-                if len(record.correction_history) == len(previous.correction_history):
+                if len(record.correction_history) == len(previous.correction_history) and (approval is None or document_id != approval[0]):
                     record.result_revision = previous.result_revision + int(record.validation_result != previous.validation_result)
+        events = []
+        for document_id, previous in original.items():
+            latest = {event.invoice_index: event for event in previous.approval_history}
+            record = current[document_id]
+            for index, event in latest.items():
+                if not event.approved:
+                    continue
+                old_invoices = previous.current_extraction.invoices if previous.current_extraction else []
+                new_invoices = record.current_extraction.invoices if record.current_extraction else []
+                old_validation = previous.validation_result
+                new_validation = record.validation_result
+                old_findings = next((item.issues for item in old_validation.invoices if item.invoice_index == index), None) if old_validation else None
+                new_findings = next((item.issues for item in new_validation.invoices if item.invoice_index == index), None) if new_validation else None
+                if (index >= len(new_invoices) or index >= len(old_invoices) or old_invoices[index] != new_invoices[index]
+                        or old_findings != new_findings or (old_validation.issues if old_validation else None) != (new_validation.issues if new_validation else None)
+                        or (old_validation.extraction_status if old_validation else None) != (new_validation.extraction_status if new_validation else None)):
+                    # A removed invoice still has its historical snapshot; record
+                    # the invalidation on that snapshot below.
+                    if record.result_revision == previous.result_revision:
+                        record.result_revision += 1
+                    writes.add(document_id)
+                    events.append((document_id, index, False, event.reviewed_revision, "Invoice data or validation changed"))
+        if approval is not None:
+            document_id, index, reason, reviewed_revision = approval
+            record = current[document_id]
+            validation = record.validation_result
+            invoice_validation = next((item for item in validation.invoices if item.invoice_index == index), None) if validation else None
+            if (not validation or validation.extraction_status.value != "success" or validation.issues
+                    or not invoice_validation or invoice_validation.issues):
+                raise OperationError(409, "APPROVAL_BLOCKED", "Resolve validation issues before approval.")
+            events = [event for event in events if event[:2] != (document_id, index)]
+            events.append((document_id, index, True, reviewed_revision, reason))
         for document_id in writes:
             record, previous = current[document_id], original[document_id]
             if record.result_revision != previous.result_revision:
                 affected.add(document_id)
         for document_id in sorted(writes, key=str):
             self._write_record(session, current[document_id])
+        session.flush()
+        for document_id, index, approved, reviewed_revision, reason in events:
+            record = current[document_id]
+            invoice = session.scalar(select(db.Invoice).join(db.ExtractionSnapshot).where(
+                db.ExtractionSnapshot.document_id == document_id, db.ExtractionSnapshot.kind == "current",
+                db.Invoice.invoice_index == index).order_by(db.ExtractionSnapshot.revision.desc()).limit(1))
+            if invoice is None:
+                raise ValueError("Invoice snapshot unavailable for approval history.")
+            session.add(db.InvoiceApproval(invoice_id=invoice.id, revision=record.result_revision,
+                approved=approved, details={"reviewed_revision": reviewed_revision, "reason": reason}))
         return sorted(affected, key=str)
 
     def publish_documents(self, records: list[DocumentRecord]) -> list[UUID]:
         with session_scope(self.factory) as session:
             return self._publish_reconciled(session, records)
 
-    def publish_correction(self, records: list[DocumentRecord], expected: dict[UUID, int]) -> list[UUID]:
+    def publish_correction(self, records: list[DocumentRecord], expected: dict[UUID, int],
+                           approval: tuple[UUID, int, str, int] | None = None) -> list[UUID]:
         with session_scope(self.factory) as session:
-            return self._publish_reconciled(session, records, expected, correction=True)
+            return self._publish_reconciled(session, records, expected, correction=True, approval=approval)
 
     def begin_batch_operation(self, batch_id: UUID) -> bool:
         key = int.from_bytes(blake2b(self._id(batch_id).bytes, digest_size=8).digest(), "big", signed=True)
@@ -452,6 +498,8 @@ class PostgreSQLDocumentRepository:
                 for document_id in job.document_ids:
                     record = self._read_record(session, self._record(session, document_id, lock=True))
                     if record.status in (JobStatus.QUEUED, JobStatus.PROCESSING):
+                        active_approvals = {item.invoice_index: item for item in record.approval_history}
+                        active_approvals = {index: item for index, item in active_approvals.items() if item.approved}
                         record.status = JobStatus.FAILED
                         record.current_stage = None
                         record.processing_completed_at = utc_now()
@@ -460,7 +508,19 @@ class PostgreSQLDocumentRepository:
                         record.current_extraction = None
                         record.validation_result = None
                         record.validation_status = None
+                        if active_approvals:
+                            record.result_revision += 1
                         self._write_record(session, record)
+                        for index, event in active_approvals.items():
+                            invoice = session.scalar(select(db.Invoice).join(db.ExtractionSnapshot).where(
+                                db.ExtractionSnapshot.document_id == document_id,
+                                db.ExtractionSnapshot.kind == "current", db.Invoice.invoice_index == index
+                            ).order_by(db.ExtractionSnapshot.revision.desc()).limit(1))
+                            if invoice is None:
+                                raise ValueError("Invoice snapshot unavailable for approval history.")
+                            session.add(db.InvoiceApproval(invoice_id=invoice.id, revision=record.result_revision,
+                                approved=False, details={"reviewed_revision": event.reviewed_revision,
+                                                         "reason": "Processing was interrupted"}))
                 job.status = JobStatus.FAILED
                 job.completed_at = utc_now()
                 self._write_job(session, job)

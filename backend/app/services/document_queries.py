@@ -61,6 +61,7 @@ def document_results(repository: DocumentRepository, document_id: UUID) -> Docum
         validation_status=record.validation_status, revision=record.result_revision,
         original_extraction=record.original_extraction, extraction=record.current_extraction,
         validation=record.validation_result, corrections=record.correction_history,
+        approvals=record.approval_history,
     )
 
 

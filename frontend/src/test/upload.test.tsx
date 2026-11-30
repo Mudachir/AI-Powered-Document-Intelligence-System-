@@ -36,7 +36,7 @@ describe('overview and upload', () => {
   it('shows empty metrics and unavailable approval', async () => {
     mount()
     expect(await screen.findByRole('heading', { name: 'No documents yet' })).toBeInTheDocument()
-    expect(screen.getByText('Available when approval is supported')).toBeInTheDocument()
+    expect(screen.getByText('Document approval count unavailable')).toBeInTheDocument()
     expect(screen.getByLabelText('Document summary')).toHaveTextContent('Total documents0')
   })
   it('validates, removes, uploads and keeps multiple accepted batches through navigation', async () => {
