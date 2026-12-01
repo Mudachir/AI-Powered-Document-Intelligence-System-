@@ -1,92 +1,94 @@
-# AI-Powered-Document-Intelligence-System-
+# AI-Powered Document Intelligence System
 
-## Project overview
+DocIntel accepts PDFs, images, spreadsheets and CSV files, extracts invoices with Gemini, validates financial information, and supports review through a React interface. PostgreSQL stores document metadata, processing and correction history, validation results, approvals and search data. Original uploads are retained in a local directory.
 
-This repository is the development foundation for an AI-powered document intelligence system. The planned system will accept common document formats, extract useful information, validate the results, and expose them through a web application. This setup milestone creates only the project structure and documentation; it contains no processing or application behavior.
+Tasks 1–6 have working implementations. Formal labeled-dataset evaluation and deployment remain separate work. See [Database architecture and ER diagram](docs/database-architecture.md) for persistence, recovery and search details.
 
-## Business problem
+## Prerequisites
 
-Information arrives in PDFs, images, spreadsheets, and CSV files. Reviewing and transferring that information by hand is slow and error-prone. The planned system aims to make document content easier to extract, check, and use. Specific extraction rules and acceptance criteria will be established as the assignment components are developed.
+- Windows with Git Bash, Python 3.11.9, Node.js and npm.
+- Docker Desktop with Compose. The database uses PostgreSQL 16 with pgvector, listening on `127.0.0.1:55432` by default.
+- Tesseract OCR installed and available on `PATH` for scanned PDFs and images. Native PDFs and spreadsheets do not require OCR.
+- A Gemini API key for live extraction and semantic embeddings. Gemini calls can incur provider charges; never place credentials in frontend variables or source control.
 
-## Seven assignment tasks
+## Setup and start (Windows Git Bash)
 
-| Task | Official assignment scope | Status |
-| --- | --- | --- |
-| 1 | Document Processing | Planned; develop and test in Google Colab before backend migration |
-| 2 | AI Information Extraction | Planned; develop and test in Google Colab before backend migration |
-| 3 | Data Validation | Planned; develop and test in Google Colab before backend migration |
-| 4 | Backend API: document uploads, processing status, extracted results, document search, manual corrections, failed-job reprocessing and background processing | Planned; no implementation yet |
-| 5 | Database and Search: document metadata, extracted text, structured results, validation errors, processing history, keyword filtering and semantic search | Planned; no implementation yet |
-| 6 | Frontend: multiple-document uploads, processing progress, extracted information, validation errors, manual corrections and document search | Planned; no implementation yet |
-| 7 | Testing and Evaluation: automated tests, labeled datasets, actual extraction accuracy, processing time, document success rate and failure rate | Planned; no implementation yet |
+Run these commands from the repository root. Preserve any existing local environment files; create the database file only if it does not exist:
 
-## Project architecture
-
-```text
-backend/
-├── app/
-│   ├── document_processing/
-│   │   ├── pdf_processor.py
-│   │   ├── image_processor.py
-│   │   ├── excel_processor.py
-│   │   ├── csv_processor.py
-│   │   ├── ocr_service.py
-│   │   ├── preprocessing.py
-│   │   ├── models.py
-│   │   ├── router.py
-│   │   └── pipeline.py
-│   ├── ai_extraction/
-│   ├── validation/
-│   ├── api/
-│   ├── database/
-│   ├── config.py
-│   └── main.py
-├── tests/
-└── requirements.txt
-frontend/
-evaluation/
-data/
-docs/
-colab/                  # Local only; ignored by Git
-notebooks/              # Cleaned, verified submission notebooks
-.env.example
-.gitignore
-AGENTS.md
-AI_USAGE.md
-README.md
+```bash
+py -3.11 --version  # Confirm this reports 3.11.9
+py -3.11 -m venv .venv
+source .venv/Scripts/activate
+python -m pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+test -f .env.database.local || cp .env.example .env.database.local
 ```
 
-Python packages contain `__init__.py` files. Empty directories intended for future tracked content contain `.gitkeep` files. `AI_USAGE.md` is a documentation placeholder; add usage entries only with explicit permission.
+Edit the ignored `.env.database.local` locally: set `POSTGRES_PASSWORD`, set `DATABASE_URL` with the same database credentials, and set `GEMINI_API_KEY` if using live Gemini. Percent-encode special characters in the URL credentials. Use shell-safe values when sourcing the file. If the volume already exists, its PostgreSQL password is the one used when the volume was created; changing the env file does not reset it.
 
-## Development strategy
+```bash
+# From the repository root
+docker compose --env-file .env.database.local up -d
+docker compose --env-file .env.database.local ps
+set -a
+source .env.database.local
+set +a
+cd backend
+python -m alembic upgrade head
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
 
-The target backend framework is FastAPI, and the frontend framework will be React or Next.js. Python **3.11.9** is the target interpreter. Work is staged for a five-day assignment: verify components in notebooks, migrate confirmed code into the corresponding backend modules, then integrate and evaluate. Dependencies will be added to `backend/requirements.txt` only when needed and verified. No API, database, or frontend implementation is included in this milestone.
+The API documentation is available at `http://127.0.0.1:8000/docs`, and the health endpoint at `http://127.0.0.1:8000/api/health`. PostgreSQL and original files must both remain available to retain and reprocess documents. `DOCUMENT_STORAGE_DIR` is interpreted relative to the backend process's working directory when set to a relative path; when omitted, the default is the repository's `uploads/documents` directory. Protect and back up that directory together with the PostgreSQL volume.
 
-## Local environment setup (Windows, Git Bash, VS Code)
+In a second Git Bash terminal:
 
-1. Open this repository root in VS Code and open a Git Bash terminal.
-2. Confirm Python 3.11.9 is installed: `py -3.11 --version`.
-3. Create a virtual environment: `py -3.11 -m venv .venv`.
-4. Activate it in Git Bash: `source .venv/Scripts/activate`.
-5. Confirm the environment: `python --version`.
-6. Install verified dependencies when they are added: `python -m pip install -r backend/requirements.txt`.
-7. Select `.venv/Scripts/python.exe` as the interpreter in VS Code.
+```bash
+cd frontend
+npm ci
+test -f .env.local || cp .env.example .env.local
+```
 
-The requirements file currently contains no packages, and `backend/app/main.py` is a placeholder. There is no application server to start yet. Copy `.env.example` to `.env` only when real configuration variables are introduced; never commit secrets.
+For live integration, set these values in the ignored `frontend/.env.local`:
 
-## Google Colab to backend migration workflow
+```env
+VITE_ENABLE_MOCKS=false
+VITE_API_BASE_URL=/api
+VITE_API_PROXY_TARGET=http://127.0.0.1:8000
+```
 
-Tasks 1–3 begin in Google Colab. Manually download the latest notebooks into local `colab/` as `01_document_processing.ipynb`, `02_ai_extraction.ipynb`, and `03_data_validation.ipynb`. These local notebooks are ignored by Git and serve as development references containing code, Markdown notes, decisions, tests, and outputs. Do not treat their contents as verified backend behavior until reviewed.
+Then run `npm run dev` and open the address printed by Vite. Set `VITE_ENABLE_MOCKS=true` for explicit development mocks. Mock mode does not fall back automatically after a live failure. The `/api` proxy is provided by the Vite development server; production hosting must route `/api` to FastAPI separately.
 
-After a component is verified, move the relevant code into the matching `backend/app/` package, add only its verified dependencies, and add appropriate backend tests. Place cleaned and verified notebooks intended for submission in `notebooks/`.
+## API and search
 
-## Current implementation status
+The API provides upload, document status, results, corrections and individual invoice approval, explicit reprocessing, search, and health endpoints. Corrections and approval use `PATCH /api/documents/{document_id}/corrections` with the current revision. Financial review status is separate from processing status. Cross-batch duplicate matches are flagged for review; they are not rejected.
 
-| Area | Status |
-| --- | --- |
-| Repository architecture and placeholders | Complete for this setup milestone |
-| Local Colab workspace | Created; notebooks will be added manually |
-| Document processing, extraction, and validation | Planned; no implementation yet |
-| FastAPI endpoints and database connections | Planned; no implementation yet |
-| Frontend and evaluation | Planned; no implementation yet |
-| AI-assisted development record | Placeholder created; no usage entries recorded |
+`GET /api/documents/search` defaults to keyword mode and accepts `mode=semantic` with a nonblank `q`. Semantic search embeds the query using `gemini-embedding-001` at 768 dimensions, ranks compatible current chunks by cosine distance, and returns distinct documents. Results cover successfully indexed documents; unavailable, stale or failed indexes are excluded. Embedding failures do not make keyword search or document processing fail. Source document and invoice text is sent to Gemini for semantic indexing when enabled.
+
+Automatic indexing runs after processing and corrections and scans eligible prior documents at startup. Set `SEMANTIC_INDEXING_ENABLED=false` in the backend environment to disable that background work. To retry eligible stale or failed indexes explicitly, run from the repository root after activating the virtual environment and sourcing the local environment:
+
+```bash
+cd backend
+python -m app.services.search_indexing
+```
+
+## Verification
+
+```bash
+# Backend, from repository root with the virtual environment active
+cd backend
+python -m pip check
+python -m alembic check
+python -m pytest tests -q
+
+# Frontend, from repository root in another terminal
+cd frontend
+npm run lint
+npm run typecheck
+npm run test
+npm run build
+```
+
+PostgreSQL integration tests require `TEST_DATABASE_URL` pointing to a separately created and migrated database whose name begins with `docintel_test_`. Without it, those tests are skipped. Never point test writes at the application database. Automated tests mock Gemini; passing tests do not establish live extraction accuracy or semantic relevance.
+
+## Operational limits
+
+The repository uses one application worker lease per database and an in-process background queue. Queued jobs are recovered at startup; jobs interrupted during processing are marked failed and are not automatically sent to Gemini again. Reprocessing is an explicit operation. Search uses database-side substring matching and exact pgvector cosine ranking; neither path currently has a specialized substring or approximate vector index. The application is for local development and does not provide authentication or authorization.
