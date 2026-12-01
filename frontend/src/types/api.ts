@@ -8,7 +8,7 @@ export interface HealthResponse { status: 'ok' }
 export interface ApiErrorResponse { error: { code: string; message: string } }
 export interface UploadedDocument { document_id: string; filename: string; status: ProcessingStatus }
 export interface UploadResponse { batch_id: string; job_id: string; total_documents: number; documents: UploadedDocument[] }
-export interface DocumentSearchParams { q?: string; file_type?: string; status?: ProcessingStatus; validation_status?: ValidationStatus; batch_id?: string; limit?: number; offset?: number; mode?: 'keyword' | 'semantic' }
+export interface DocumentSearchParams { q?: string; file_type?: string; status?: ProcessingStatus; validation_status?: ValidationStatus; batch_id?: string; limit?: number; offset?: number; mode?: 'keyword' | 'semantic'; deduplicate?: string }
 export interface DocumentSummary {
   document_id: string; batch_id: string; filename: string; file_type: string | null; file_size: number
   status: ProcessingStatus; validation_status: ValidationStatus | null; invoice_count: number

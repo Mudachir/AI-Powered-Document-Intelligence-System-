@@ -1,11 +1,11 @@
 """PostgreSQL implementation of the existing document repository protocol."""
 
-from hashlib import blake2b
+from hashlib import blake2b, sha256
 from pathlib import Path
 from threading import RLock
 from uuid import UUID
 
-from sqlalchemy import delete, exists, func, select, text
+from sqlalchemy import String, cast, delete, exists, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -58,6 +58,7 @@ class PostgreSQLDocumentRepository:
         return DocumentRecord(
             document_id=row.id, batch_id=row.batch_id, original_filename=row.original_filename,
             stored_file_reference=row.stored_file_reference, file_type=row.file_type,
+            content_hash=row.content_hash,
             file_size_bytes=row.file_size_bytes, status=row.status, current_stage=row.current_stage,
             processing_attempt=row.processing_attempt, created_at=row.created_at,
             updated_at=row.updated_at, processing_started_at=row.processing_started_at,
@@ -141,6 +142,8 @@ class PostgreSQLDocumentRepository:
             raise ValueError("Result revision cannot move backwards.")
         row.original_filename = record.original_filename
         row.stored_file_reference = record.stored_file_reference
+        if record.content_hash is not None:
+            row.content_hash = record.content_hash
         row.file_type = record.file_type
         row.file_size_bytes = record.file_size_bytes
         row.status = record.status.value
@@ -404,6 +407,7 @@ class PostgreSQLDocumentRepository:
             handle.write(content)
         record = self.get_document(document_id)
         record.stored_file_reference = str(document_id)
+        record.content_hash = sha256(content).hexdigest()
         self.update_document(record)
         return str(document_id)
 
@@ -488,8 +492,27 @@ class PostgreSQLDocumentRepository:
             snapshots.append((summary, tuple(terms)))
         return snapshots
 
+    def _backfill_content_hashes(self) -> None:
+        """Hash retained originals created before content hashes were stored."""
+        with session_scope(self.factory) as session:
+            ids = session.scalars(select(db.Document.id).where(
+                db.Document.content_hash.is_(None), db.Document.stored_file_reference.is_not(None))).all()
+        for document_id in ids:
+            digest = sha256()
+            try:
+                with self._path(document_id).open('rb') as original:
+                    for chunk in iter(lambda: original.read(1024 * 1024), b''):
+                        digest.update(chunk)
+            except OSError:
+                continue
+            with session_scope(self.factory) as session:
+                row = session.scalar(select(db.Document).where(db.Document.id == document_id).with_for_update())
+                if row is not None and row.content_hash is None:
+                    row.content_hash = digest.hexdigest()
+
     def search_page(self, *, keyword: str, file_type: str | None, status,
-                    validation_status, batch_id: UUID | None, limit: int, offset: int):
+                    validation_status, batch_id: UUID | None, limit: int, offset: int,
+                    deduplicate: bool = False):
         """Filter, count and page a consistent PostgreSQL snapshot."""
         filters = [exists(select(db.JobDocument.document_id).where(
             db.JobDocument.document_id == db.Document.id))]
@@ -503,9 +526,18 @@ class PostgreSQLDocumentRepository:
             filters.append(db.Document.batch_id == batch_id)
         if keyword:
             filters.append(text("EXISTS (SELECT 1 FROM jsonb_array_elements_text(documents.search_terms) AS term(value) WHERE strpos(term.value, :keyword) > 0)"))
+        if deduplicate:
+            self._backfill_content_hashes()
         with session_scope(self.factory) as session:
             session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
             parameters = {"keyword": keyword} if keyword else {}
+            if deduplicate:
+                candidates = select(db.Document.id.label('document_id'), func.row_number().over(
+                    partition_by=func.coalesce(db.Document.content_hash, cast(db.Document.id, String)),
+                    order_by=(db.Document.created_at.asc(), db.Document.id.asc())).label('position')
+                ).where(*filters).subquery()
+                chosen = select(candidates.c.document_id).where(candidates.c.position == 1)
+                filters = [db.Document.id.in_(chosen)]
             total = session.scalar(select(func.count()).select_from(db.Document).where(*filters).params(**parameters))
             rows = session.scalars(select(db.Document).where(*filters).order_by(
                 db.Document.created_at.desc(), db.Document.id.asc()).limit(limit).offset(offset).params(**parameters)).all()
@@ -522,7 +554,8 @@ class PostgreSQLDocumentRepository:
             return total, documents
 
     def semantic_search_page(self, *, vector: list[float], file_type: str | None, status,
-                             validation_status, batch_id: UUID | None, limit: int, offset: int):
+                             validation_status, batch_id: UUID | None, limit: int, offset: int,
+                             deduplicate: bool = False):
         """Rank each document by its closest current compatible chunk."""
         from app.services.search_embeddings import EMBEDDING_MODEL
         distance = db.SearchChunk.embedding.cosine_distance(vector)
@@ -543,6 +576,15 @@ class PostgreSQLDocumentRepository:
             .join(db.ProcessingAttempt, db.ProcessingAttempt.document_id == db.Document.id)
             .join(db.SearchChunk, db.SearchChunk.attempt_id == db.ProcessingAttempt.id)
             .where(*filters).group_by(db.Document.id).subquery())
+        if deduplicate:
+            self._backfill_content_hashes()
+            candidates = (select(ranked.c.document_id, ranked.c.distance,
+                func.row_number().over(
+                    partition_by=func.coalesce(db.Document.content_hash, cast(db.Document.id, String)),
+                    order_by=(db.Document.created_at.asc(), db.Document.id.asc())).label('position'))
+                .join(db.Document, db.Document.id == ranked.c.document_id).subquery())
+            ranked = select(candidates.c.document_id, candidates.c.distance).where(
+                candidates.c.position == 1).subquery()
         with session_scope(self.factory) as session:
             session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
             total = session.scalar(select(func.count()).select_from(ranked))

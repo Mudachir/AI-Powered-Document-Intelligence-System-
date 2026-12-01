@@ -69,6 +69,7 @@ def search_documents(
     repository: DocumentRepository, *, q: str | None, file_type: str | None,
     status: JobStatus | None, validation_status: ValidationStatus | None,
     batch_id: UUID | None, limit: int, offset: int, max_limit: int, mode: str = "keyword",
+    deduplicate: bool = False,
 ) -> SearchResponse:
     """Filter immutable projections without reading files or invoking processing."""
     if limit < 1 or limit > max_limit or offset < 0:
@@ -93,12 +94,12 @@ def search_documents(
             raise OperationError(503, "SEMANTIC_UNAVAILABLE", "Semantic search is unavailable.") from None
         total, documents = repository.semantic_search_page(vector=vector, file_type=normalized_type,
             status=status, validation_status=validation_status, batch_id=batch_id,
-            limit=limit, offset=offset)
+            limit=limit, offset=offset, **({"deduplicate": True} if deduplicate else {}))
         return SearchResponse(total=total, limit=limit, offset=offset, documents=documents)
     if hasattr(repository, "search_page"):
         total, documents = repository.search_page(keyword=keyword, file_type=normalized_type,
             status=status, validation_status=validation_status, batch_id=batch_id,
-            limit=limit, offset=offset)
+            limit=limit, offset=offset, **({"deduplicate": True} if deduplicate else {}))
         return SearchResponse(total=total, limit=limit, offset=offset, documents=documents)
     matches = []
     for summary, terms in repository.search_snapshot():
@@ -114,5 +115,16 @@ def search_documents(
             continue
         matches.append(summary)
     matches.sort(key=lambda item: (-item.created_at.timestamp(), str(item.document_id)))
+    if deduplicate:
+        matches.sort(key=lambda item: (item.created_at, str(item.document_id)))
+        seen = set()
+        unique = []
+        for item in matches:
+            digest = repository.get_document(item.document_id).content_hash
+            key = digest or str(item.document_id)
+            if key not in seen:
+                seen.add(key)
+                unique.append(item)
+        matches = sorted(unique, key=lambda item: (-item.created_at.timestamp(), str(item.document_id)))
     return SearchResponse(total=len(matches), limit=limit, offset=offset,
                           documents=matches[offset:offset + limit])

@@ -76,6 +76,7 @@ class DocumentRecord(OutputModel):
     batch_id: UUID
     original_filename: str = Field(min_length=1)
     stored_file_reference: str | None = None
+    content_hash: str | None = None
     file_type: str | None = None
     file_size_bytes: int = Field(ge=0)
     status: JobStatus = JobStatus.QUEUED

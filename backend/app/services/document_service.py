@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
@@ -77,12 +78,14 @@ async def accept_upload(
                     repository.create_document(record)
                     created.append(record.document_id)
                     size = 0
+                    digest = sha256()
                     sample = b""
                     with repository.open_upload(record.document_id) as handle:
                         while True:
                             chunk = await file.read(64 * 1024)
                             if not chunk:
                                 break
+                            digest.update(chunk)
                             size += len(chunk)
                             total += len(chunk)
                             if size > config.max_file_size or total > config.max_total_upload_size:
@@ -95,6 +98,7 @@ async def accept_upload(
                     if not _signature_matches(file_type, sample):
                         raise HTTPException(status_code=415)
                     record.file_size_bytes = size
+                    record.content_hash = digest.hexdigest()
                     record.stored_file_reference = str(record.document_id)
                     repository.update_document(record)
                 job = ProcessingJob(job_id=job_id, batch_id=batch_id, document_ids=created)

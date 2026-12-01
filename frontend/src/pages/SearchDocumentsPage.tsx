@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import { searchDocuments } from '@/api/documents'
 import { DocumentDetailsDrawer } from '@/features/documents/DocumentDetailsDrawer'
+import { TablePreview } from '@/features/documents/TablePreview'
 import { formatSize } from '@/features/documents/upload'
 import { queryKeys } from '@/lib/queryClient'
 import type { DocumentSearchParams, DocumentSummary, ProcessingStatus, ValidationStatus } from '@/types/api'
@@ -12,7 +13,7 @@ export function SearchDocumentsPage() {
   const [mode, setMode] = useState<'keyword' | 'semantic'>('keyword')
   const [fileType, setFileType] = useState(''); const [status, setStatus] = useState(''); const [validation, setValidation] = useState('')
   const [page, setPage] = useState(1); const [pageSize, setPageSize] = useState(20); const [selected, setSelected] = useState<DocumentSummary | null>(null)
-  const filters: DocumentSearchParams = { q: keyword || undefined, mode, file_type: fileType || undefined, status: (status || undefined) as ProcessingStatus | undefined, validation_status: (validation || undefined) as ValidationStatus | undefined, limit: pageSize, offset: (page - 1) * pageSize }
+  const filters: DocumentSearchParams = { q: keyword || undefined, mode, deduplicate: 'true', file_type: fileType || undefined, status: (status || undefined) as ProcessingStatus | undefined, validation_status: (validation || undefined) as ValidationStatus | undefined, limit: pageSize, offset: (page - 1) * pageSize }
   const search = useQuery({ queryKey: queryKeys.documents(filters), queryFn: ({ signal }) => searchDocuments(filters, signal), enabled: mode !== 'semantic' || !!keyword })
   const total = search.data?.total; const pages = total === undefined ? 0 : Math.ceil(total / pageSize)
   useEffect(() => { if (total !== undefined && page > Math.max(1, pages)) { const id = setTimeout(() => setPage(Math.max(1, pages)), 0); return () => clearTimeout(id) } }, [total, page, pages])
@@ -25,7 +26,7 @@ export function SearchDocumentsPage() {
         <label>Processing status<select value={status} onChange={event => { setStatus(event.target.value); setPage(1) }}><option value="">All statuses</option><option value="queued">Queued</option><option value="processing">Processing</option><option value="completed">Completed</option><option value="partial_success">Partially completed</option><option value="failed">Failed</option></select></label>
         <label>Validation status<select value={validation} onChange={event => { setValidation(event.target.value); setPage(1) }}><option value="">All validation statuses</option><option value="valid">Valid</option><option value="requires_review">Requires review</option><option value="not_validated">Not validated</option></select></label></div>
     </section>
-    <section className="search-results" aria-label="Search results"><header><h2>Documents</h2><span>{mode === 'semantic' && !keyword ? 'Enter a query' : search.isError ? 'Count unavailable' : total === undefined ? 'Loading…' : `${total} matching document${total === 1 ? '' : 's'}`}</span></header>
+    <section className="search-results" aria-label="Search results"><header><h2>Documents</h2><div className="search-header-actions"><span>{mode === 'semantic' && !keyword ? 'Enter a query' : search.isError ? 'Count unavailable' : total === undefined ? 'Loading…' : `${total} matching document${total === 1 ? '' : 's'}`}</span><TablePreview documents={search.data?.documents ?? []} disabled={search.isFetching || search.isError || !search.data?.documents.length} /></div></header>
       {mode === 'semantic' && !keyword && <p>Enter a query to search by meaning.</p>}{search.isLoading && <p role="status">Loading documents…</p>}{search.isFetching && !search.isLoading && <p role="status">Refreshing documents…</p>}
       {search.isError && <p role="alert">Documents could not be loaded. <button className="text-button" onClick={() => void search.refetch()}>Retry</button></p>}
       {!search.isError && search.data && search.data.documents.length === 0 && <p>{total === 0 ? narrowed ? 'No documents match your search.' : 'No documents are currently available.' : 'This page is no longer available. Loading the last page…'}</p>}
