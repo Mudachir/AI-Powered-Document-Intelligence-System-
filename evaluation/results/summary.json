@@ -1,0 +1,382 @@
+{
+  "dataset_valid_documents": 20,
+  "attempted_valid_documents": 20,
+  "unattempted_valid_documents": 0,
+  "provisional_documents": 10,
+  "attempted_provisional_documents": 10,
+  "provisional_samples": [
+    {
+      "id": "fixture_native",
+      "outcome": "success"
+    },
+    {
+      "id": "fixture_scanned",
+      "outcome": "success"
+    },
+    {
+      "id": "scanned_01",
+      "outcome": "success"
+    },
+    {
+      "id": "scanned_02",
+      "outcome": "success"
+    },
+    {
+      "id": "scanned_03",
+      "outcome": "success"
+    },
+    {
+      "id": "image_01",
+      "outcome": "success"
+    },
+    {
+      "id": "image_02",
+      "outcome": "success"
+    },
+    {
+      "id": "image_03",
+      "outcome": "success"
+    },
+    {
+      "id": "image_04",
+      "outcome": "success"
+    },
+    {
+      "id": "fixture_multisheet",
+      "outcome": "success"
+    }
+  ],
+  "successful_documents": 20,
+  "failed_or_incomplete_documents": 0,
+  "document_success_rate": 1.0,
+  "document_failure_rate": 0.0,
+  "invoice_detection": {
+    "expected": 21,
+    "predicted": 21,
+    "matched": 21,
+    "precision": 1.0,
+    "recall": 1.0,
+    "accuracy": 1.0
+  },
+  "field_accuracy": {
+    "invoice_number": {
+      "correct": 21,
+      "total": 21,
+      "present_correct": 21,
+      "present_total": 21,
+      "accuracy": 1.0,
+      "present_accuracy": 1.0
+    },
+    "invoice_date": {
+      "correct": 21,
+      "total": 21,
+      "present_correct": 18,
+      "present_total": 18,
+      "accuracy": 1.0,
+      "present_accuracy": 1.0
+    },
+    "supplier_name": {
+      "correct": 20,
+      "total": 21,
+      "present_correct": 18,
+      "present_total": 19,
+      "accuracy": 0.9523809523809523,
+      "present_accuracy": 0.9473684210526315
+    },
+    "customer_name": {
+      "correct": 21,
+      "total": 21,
+      "present_correct": 17,
+      "present_total": 17,
+      "accuracy": 1.0,
+      "present_accuracy": 1.0
+    },
+    "subtotal": {
+      "correct": 21,
+      "total": 21,
+      "present_correct": 18,
+      "present_total": 18,
+      "accuracy": 1.0,
+      "present_accuracy": 1.0
+    },
+    "tax": {
+      "correct": 21,
+      "total": 21,
+      "present_correct": 18,
+      "present_total": 18,
+      "accuracy": 1.0,
+      "present_accuracy": 1.0
+    },
+    "total": {
+      "correct": 21,
+      "total": 21,
+      "present_correct": 21,
+      "present_total": 21,
+      "accuracy": 1.0,
+      "present_accuracy": 1.0
+    },
+    "currency": {
+      "correct": 20,
+      "total": 21,
+      "present_correct": 19,
+      "present_total": 20,
+      "accuracy": 0.9523809523809523,
+      "present_accuracy": 0.95
+    }
+  },
+  "line_items": {
+    "expected": 18,
+    "predicted": 18,
+    "exact_matches": 18,
+    "exact_accuracy": 1.0,
+    "field_accuracy": 1.0
+  },
+  "processing_time_seconds": {
+    "total": 493.4937,
+    "mean_attempted_valid": 24.674565,
+    "stages": {
+      "document_processing_seconds": {
+        "count": 20,
+        "total": 7.5969999999999995,
+        "mean": 0.37984999999999997
+      },
+      "extraction_seconds": {
+        "count": 20,
+        "total": 485.8786,
+        "mean": 24.29393
+      },
+      "validation_seconds": {
+        "count": 20,
+        "total": 0.0031999999999999997,
+        "mean": 0.00015999999999999999
+      }
+    }
+  },
+  "expected_invalid": [
+    {
+      "id": "invalid_empty_pdf",
+      "file": "documents/invalid/empty.pdf",
+      "format": "pdf",
+      "provisional": false,
+      "outcome": "rejected_by_preflight",
+      "expected_upload_status": 400,
+      "upload_preflight": 400,
+      "document_processing": null,
+      "extraction": null,
+      "validation": null,
+      "validation_check": null,
+      "score": null,
+      "error": null,
+      "document_processing_seconds": null,
+      "extraction_seconds": null,
+      "validation_seconds": null,
+      "elapsed_seconds": 0.0004,
+      "expected_invalid": true
+    },
+    {
+      "id": "invalid_wrong_signature_png",
+      "file": "documents/invalid/wrong_signature.png",
+      "format": "png",
+      "provisional": false,
+      "outcome": "rejected_by_preflight",
+      "expected_upload_status": 415,
+      "upload_preflight": 415,
+      "document_processing": null,
+      "extraction": null,
+      "validation": null,
+      "validation_check": null,
+      "score": null,
+      "error": null,
+      "document_processing_seconds": null,
+      "extraction_seconds": null,
+      "validation_seconds": null,
+      "elapsed_seconds": 0.0003,
+      "expected_invalid": true
+    },
+    {
+      "id": "invalid_unsupported_txt",
+      "file": "documents/invalid/unsupported.txt",
+      "format": "txt",
+      "provisional": false,
+      "outcome": "rejected_by_preflight",
+      "expected_upload_status": 415,
+      "upload_preflight": 415,
+      "document_processing": null,
+      "extraction": null,
+      "validation": null,
+      "validation_check": null,
+      "score": null,
+      "error": null,
+      "document_processing_seconds": null,
+      "extraction_seconds": null,
+      "validation_seconds": null,
+      "elapsed_seconds": 0.0004,
+      "expected_invalid": true
+    },
+    {
+      "id": "invalid_corrupt_pdf",
+      "file": "documents/invalid/corrupt.pdf",
+      "format": "pdf",
+      "provisional": false,
+      "outcome": "document_processing_failed",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "failed",
+        "errors": [
+          "PDF_PROCESSING_ERROR"
+        ]
+      },
+      "extraction": null,
+      "validation": null,
+      "validation_check": null,
+      "score": null,
+      "error": null,
+      "document_processing_seconds": 0.0008,
+      "extraction_seconds": null,
+      "validation_seconds": null,
+      "elapsed_seconds": 0.001,
+      "expected_invalid": true
+    },
+    {
+      "id": "invalid_corrupt_xlsx",
+      "file": "documents/invalid/corrupt.xlsx",
+      "format": "xlsx",
+      "provisional": false,
+      "outcome": "document_processing_failed",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "failed",
+        "errors": [
+          "FILE_DETECTION_FAILED"
+        ]
+      },
+      "extraction": null,
+      "validation": null,
+      "validation_check": null,
+      "score": null,
+      "error": null,
+      "document_processing_seconds": 0.0001,
+      "extraction_seconds": null,
+      "validation_seconds": null,
+      "elapsed_seconds": 0.0003,
+      "expected_invalid": true
+    }
+  ],
+  "groups": [
+    {
+      "id": "duplicate_pair",
+      "status": "evaluated",
+      "expected": [
+        "DUPLICATE_INVOICE"
+      ],
+      "actual": [
+        "DUPLICATE_INVOICE"
+      ],
+      "missing": [],
+      "documents": [
+        {
+          "file": "documents/valid/digital_01.pdf",
+          "actual": [
+            "DUPLICATE_INVOICE"
+          ],
+          "missing": []
+        },
+        {
+          "file": "documents/valid/digital_02.pdf",
+          "actual": [
+            "DUPLICATE_INVOICE"
+          ],
+          "missing": []
+        }
+      ]
+    },
+    {
+      "id": "cross_format_discrepancy",
+      "status": "evaluated",
+      "expected": [
+        "DUPLICATE_INVOICE",
+        "CROSS_DOCUMENT_MISMATCH"
+      ],
+      "actual": [
+        "CROSS_DOCUMENT_MISMATCH",
+        "DUPLICATE_INVOICE",
+        "TOTAL_MISMATCH"
+      ],
+      "missing": [],
+      "documents": [
+        {
+          "file": "documents/valid/digital_03.pdf",
+          "actual": [
+            "CROSS_DOCUMENT_MISMATCH",
+            "DUPLICATE_INVOICE",
+            "TOTAL_MISMATCH"
+          ],
+          "missing": []
+        },
+        {
+          "file": "documents/valid/workbook_02.xlsx",
+          "actual": [
+            "CROSS_DOCUMENT_MISMATCH",
+            "DUPLICATE_INVOICE"
+          ],
+          "missing": []
+        }
+      ]
+    }
+  ],
+  "provider_requests": {
+    "count_tokens": 21,
+    "generate_content": 21
+  },
+  "stop_reason": null,
+  "generated_at": "2026-12-01T07:45:22.959463+00:00",
+  "model": "gemini-3.5-flash-lite",
+  "minimum_request_interval_seconds": 12.0,
+  "request_budget": 80,
+  "dataset_check_errors": 0,
+  "dataset_check_warnings": 0,
+  "method": "Exact casefolded identities with evidence-backed singleton fallback; decimal equivalence; expected-field denominator; provisional labels included and disclosed. Failed attempts count as missed expected fields; unattempted cases are separate.",
+  "overall_field_accuracy": {
+    "correct": 166,
+    "total": 168,
+    "accuracy": 0.9880952380952381,
+    "present_correct": 150,
+    "present_total": 152,
+    "present_accuracy": 0.9868421052631579
+  },
+  "label_review_breakdown": {
+    "not_flagged": {
+      "documents_attempted": 10,
+      "present_fields_correct": 87,
+      "present_fields_total": 87,
+      "present_field_accuracy": 1.0
+    },
+    "provisional": {
+      "documents_attempted": 10,
+      "present_fields_correct": 63,
+      "present_fields_total": 65,
+      "present_field_accuracy": 0.9692307692307692
+    }
+  },
+  "individual_validation": {
+    "evaluated": 20,
+    "status_matches": 20,
+    "exact_issue_set_matches": 20
+  },
+  "token_usage": {
+    "input_tokens": {
+      "reported_documents": 20,
+      "sum_reported": 13138
+    },
+    "output_tokens": {
+      "reported_documents": 20,
+      "sum_reported": 3473
+    },
+    "total_tokens": {
+      "reported_documents": 20,
+      "sum_reported": 16611
+    }
+  }
+}

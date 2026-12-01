@@ -1,0 +1,5310 @@
+{
+  "samples": [
+    {
+      "id": "fixture_native",
+      "file": "documents/valid/fixture_native.pdf",
+      "format": "digital_pdf",
+      "provisional": true,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "fixture_native",
+        "filename": "fixture_native.pdf",
+        "file_type": "pdf",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "TEST-001",
+            "invoice_date": null,
+            "supplier_name": "Supplier Example",
+            "customer_name": null,
+            "subtotal": null,
+            "tax": null,
+            "total": "100.00",
+            "currency": "USD",
+            "line_items": [],
+            "sources": [
+              {
+                "page_numbers": [
+                  1
+                ],
+                "sheet_name": null,
+                "row_start": null,
+                "row_end": null
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 13.300050099991495,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 540,
+          "output_tokens": 106,
+          "total_tokens": 646
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "fixture_native",
+        "filename": "fixture_native.pdf",
+        "file_type": "pdf",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "TEST-001",
+              "invoice_date": null,
+              "supplier_name": "Supplier Example",
+              "customer_name": null,
+              "subtotal": null,
+              "tax": null,
+              "total": "100.00",
+              "currency": "USD",
+              "line_items": [],
+              "sources": [
+                {
+                  "page_numbers": [
+                    1
+                  ],
+                  "sheet_name": null,
+                  "row_start": null,
+                  "row_end": null
+                }
+              ],
+              "issues": []
+            },
+            "issues": [
+              {
+                "code": "MISSING_FIELD",
+                "field": "invoice_date",
+                "message": "Required field 'invoice_date' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              },
+              {
+                "code": "MISSING_FIELD",
+                "field": "customer_name",
+                "message": "Required field 'customer_name' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              },
+              {
+                "code": "MISSING_FIELD",
+                "field": "subtotal",
+                "message": "Required field 'subtotal' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              },
+              {
+                "code": "MISSING_FIELD",
+                "field": "tax",
+                "message": "Required field 'tax' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              },
+              {
+                "code": "MISSING_FIELD",
+                "field": "line_items",
+                "message": "Required field 'line_items' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              },
+              {
+                "code": "CALCULATION_UNVERIFIABLE",
+                "field": "subtotal",
+                "message": "Subtotal calculation cannot be verified because required values are unavailable.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              },
+              {
+                "code": "CALCULATION_UNVERIFIABLE",
+                "field": "total",
+                "message": "Total calculation cannot be verified because required values are unavailable.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 13.300050099991495,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 540,
+          "output_tokens": 106,
+          "total_tokens": 646
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "requires_review"
+      },
+      "validation_check": {
+        "expected_status": "requires_review",
+        "actual_status": "requires_review",
+        "expected_codes": [
+          "MISSING_FIELD",
+          "CALCULATION_UNVERIFIABLE"
+        ],
+        "actual_codes": [
+          "CALCULATION_UNVERIFIABLE",
+          "MISSING_FIELD"
+        ],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 0,
+            "present_total": 0
+          },
+          "supplier_name": {
+            "correct": 0,
+            "total": 1,
+            "present_correct": 0,
+            "present_total": 1
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 0,
+            "present_total": 0
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 0,
+            "present_total": 0
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 0,
+            "present_total": 0
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          }
+        },
+        "line_expected": 0,
+        "line_predicted": 0,
+        "line_exact": 0,
+        "line_field_correct": 0,
+        "line_field_total": 0,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": false,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 0.0067,
+      "extraction_seconds": 13.3001,
+      "validation_seconds": 0.0002,
+      "elapsed_seconds": 13.3076,
+      "expected_invalid": false
+    },
+    {
+      "id": "digital_01",
+      "file": "documents/valid/digital_01.pdf",
+      "format": "digital_pdf",
+      "provisional": false,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "digital_01",
+        "filename": "digital_01.pdf",
+        "file_type": "pdf",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "DUP-100",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Shared Supplier",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [
+                  1
+                ],
+                "sheet_name": null,
+                "row_start": null,
+                "row_end": null
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 23.928851000004215,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 651,
+          "output_tokens": 184,
+          "total_tokens": 835
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "digital_01",
+        "filename": "digital_01.pdf",
+        "file_type": "pdf",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "DUP-100",
+              "invoice_date": "2026-10-15",
+              "supplier_name": "Shared Supplier",
+              "customer_name": "Harbor Retail",
+              "subtotal": "100.00",
+              "tax": "10.00",
+              "total": "110.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Consulting service",
+                  "quantity": "2",
+                  "unit_price": "50.00",
+                  "amount": "100.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [
+                    1
+                  ],
+                  "sheet_name": null,
+                  "row_start": null,
+                  "row_end": null
+                }
+              ],
+              "issues": []
+            },
+            "issues": []
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 23.928851000004215,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 651,
+          "output_tokens": 184,
+          "total_tokens": 835
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "valid"
+      },
+      "validation_check": {
+        "expected_status": "valid",
+        "actual_status": "valid",
+        "expected_codes": [],
+        "actual_codes": [],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          }
+        },
+        "line_expected": 1,
+        "line_predicted": 1,
+        "line_exact": 1,
+        "line_field_correct": 4,
+        "line_field_total": 4,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 0.0025,
+      "extraction_seconds": 23.9289,
+      "validation_seconds": 0.0002,
+      "elapsed_seconds": 23.932,
+      "expected_invalid": false
+    },
+    {
+      "id": "digital_02",
+      "file": "documents/valid/digital_02.pdf",
+      "format": "digital_pdf",
+      "provisional": false,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "digital_02",
+        "filename": "digital_02.pdf",
+        "file_type": "pdf",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "DUP-100",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Shared Supplier",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [
+                  1
+                ],
+                "sheet_name": null,
+                "row_start": null,
+                "row_end": null
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 23.874754299991764,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 651,
+          "output_tokens": 184,
+          "total_tokens": 835
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "digital_02",
+        "filename": "digital_02.pdf",
+        "file_type": "pdf",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "DUP-100",
+              "invoice_date": "2026-10-15",
+              "supplier_name": "Shared Supplier",
+              "customer_name": "Harbor Retail",
+              "subtotal": "100.00",
+              "tax": "10.00",
+              "total": "110.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Consulting service",
+                  "quantity": "2",
+                  "unit_price": "50.00",
+                  "amount": "100.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [
+                    1
+                  ],
+                  "sheet_name": null,
+                  "row_start": null,
+                  "row_end": null
+                }
+              ],
+              "issues": []
+            },
+            "issues": []
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 23.874754299991764,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 651,
+          "output_tokens": 184,
+          "total_tokens": 835
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "valid"
+      },
+      "validation_check": {
+        "expected_status": "valid",
+        "actual_status": "valid",
+        "expected_codes": [],
+        "actual_codes": [],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          }
+        },
+        "line_expected": 1,
+        "line_predicted": 1,
+        "line_exact": 1,
+        "line_field_correct": 4,
+        "line_field_total": 4,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 0.0022,
+      "extraction_seconds": 23.8748,
+      "validation_seconds": 0.0001,
+      "elapsed_seconds": 23.8776,
+      "expected_invalid": false
+    },
+    {
+      "id": "digital_03",
+      "file": "documents/valid/digital_03.pdf",
+      "format": "digital_pdf",
+      "provisional": false,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "digital_03",
+        "filename": "digital_03.pdf",
+        "file_type": "pdf",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "DIG-003",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Digital Supplier 3",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "120.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [
+                  1
+                ],
+                "sheet_name": null,
+                "row_start": null,
+                "row_end": null
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 24.131877300009364,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 653,
+          "output_tokens": 186,
+          "total_tokens": 839
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "digital_03",
+        "filename": "digital_03.pdf",
+        "file_type": "pdf",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "DIG-003",
+              "invoice_date": "2026-10-15",
+              "supplier_name": "Digital Supplier 3",
+              "customer_name": "Harbor Retail",
+              "subtotal": "100.00",
+              "tax": "10.00",
+              "total": "120.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Consulting service",
+                  "quantity": "2",
+                  "unit_price": "50.00",
+                  "amount": "100.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [
+                    1
+                  ],
+                  "sheet_name": null,
+                  "row_start": null,
+                  "row_end": null
+                }
+              ],
+              "issues": []
+            },
+            "issues": [
+              {
+                "code": "TOTAL_MISMATCH",
+                "field": "total",
+                "message": "Total does not match subtotal plus tax.",
+                "expected_value": "110.00",
+                "actual_value": "120.00",
+                "difference": "10.00",
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 24.131877300009364,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 653,
+          "output_tokens": 186,
+          "total_tokens": 839
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "requires_review"
+      },
+      "validation_check": {
+        "expected_status": "requires_review",
+        "actual_status": "requires_review",
+        "expected_codes": [
+          "TOTAL_MISMATCH"
+        ],
+        "actual_codes": [
+          "TOTAL_MISMATCH"
+        ],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          }
+        },
+        "line_expected": 1,
+        "line_predicted": 1,
+        "line_exact": 1,
+        "line_field_correct": 4,
+        "line_field_total": 4,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 0.0018,
+      "extraction_seconds": 24.1319,
+      "validation_seconds": 0.0002,
+      "elapsed_seconds": 24.1342,
+      "expected_invalid": false
+    },
+    {
+      "id": "digital_04",
+      "file": "documents/valid/digital_04.pdf",
+      "format": "digital_pdf",
+      "provisional": false,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "digital_04",
+        "filename": "digital_04.pdf",
+        "file_type": "pdf",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "DIG-004",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Digital Supplier 4",
+            "customer_name": null,
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [
+                  1,
+                  2
+                ],
+                "sheet_name": null,
+                "row_start": null,
+                "row_end": null
+              }
+            ],
+            "issues": []
+          },
+          {
+            "invoice_number": "MULTI-002",
+            "invoice_date": "2026-10-16",
+            "supplier_name": "Second Page Supplier",
+            "customer_name": "Harbor Retail",
+            "subtotal": "200.00",
+            "tax": "20.00",
+            "total": "220.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Equipment rental",
+                "quantity": "2",
+                "unit_price": "100.00",
+                "amount": "200.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [
+                  1,
+                  2
+                ],
+                "sheet_name": null,
+                "row_start": null,
+                "row_end": null
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 24.59867049998138,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 778,
+          "output_tokens": 355,
+          "total_tokens": 1133
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "digital_04",
+        "filename": "digital_04.pdf",
+        "file_type": "pdf",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "DIG-004",
+              "invoice_date": "2026-10-15",
+              "supplier_name": "Digital Supplier 4",
+              "customer_name": null,
+              "subtotal": "100.00",
+              "tax": "10.00",
+              "total": "110.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Consulting service",
+                  "quantity": "2",
+                  "unit_price": "50.00",
+                  "amount": "100.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [
+                    1,
+                    2
+                  ],
+                  "sheet_name": null,
+                  "row_start": null,
+                  "row_end": null
+                }
+              ],
+              "issues": []
+            },
+            "issues": [
+              {
+                "code": "MISSING_FIELD",
+                "field": "customer_name",
+                "message": "Required field 'customer_name' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1,
+                      2
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "invoice_index": 1,
+            "invoice": {
+              "invoice_number": "MULTI-002",
+              "invoice_date": "2026-10-16",
+              "supplier_name": "Second Page Supplier",
+              "customer_name": "Harbor Retail",
+              "subtotal": "200.00",
+              "tax": "20.00",
+              "total": "220.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Equipment rental",
+                  "quantity": "2",
+                  "unit_price": "100.00",
+                  "amount": "200.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [
+                    1,
+                    2
+                  ],
+                  "sheet_name": null,
+                  "row_start": null,
+                  "row_end": null
+                }
+              ],
+              "issues": []
+            },
+            "issues": []
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 24.59867049998138,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 778,
+          "output_tokens": 355,
+          "total_tokens": 1133
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "requires_review"
+      },
+      "validation_check": {
+        "expected_status": "requires_review",
+        "actual_status": "requires_review",
+        "expected_codes": [
+          "MISSING_FIELD"
+        ],
+        "actual_codes": [
+          "MISSING_FIELD"
+        ],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 2,
+        "invoice_predicted": 2,
+        "invoice_matched": 2,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 2,
+            "total": 2,
+            "present_correct": 2,
+            "present_total": 2
+          },
+          "invoice_date": {
+            "correct": 2,
+            "total": 2,
+            "present_correct": 2,
+            "present_total": 2
+          },
+          "supplier_name": {
+            "correct": 2,
+            "total": 2,
+            "present_correct": 2,
+            "present_total": 2
+          },
+          "customer_name": {
+            "correct": 2,
+            "total": 2,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "subtotal": {
+            "correct": 2,
+            "total": 2,
+            "present_correct": 2,
+            "present_total": 2
+          },
+          "tax": {
+            "correct": 2,
+            "total": 2,
+            "present_correct": 2,
+            "present_total": 2
+          },
+          "total": {
+            "correct": 2,
+            "total": 2,
+            "present_correct": 2,
+            "present_total": 2
+          },
+          "currency": {
+            "correct": 2,
+            "total": 2,
+            "present_correct": 2,
+            "present_total": 2
+          }
+        },
+        "line_expected": 2,
+        "line_predicted": 2,
+        "line_exact": 2,
+        "line_field_correct": 8,
+        "line_field_total": 8,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          },
+          {
+            "expected_index": 1,
+            "actual_index": 1,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 0.0027,
+      "extraction_seconds": 24.5987,
+      "validation_seconds": 0.0002,
+      "elapsed_seconds": 24.6021,
+      "expected_invalid": false
+    },
+    {
+      "id": "fixture_scanned",
+      "file": "documents/valid/fixture_scanned.pdf",
+      "format": "scanned_pdf",
+      "provisional": true,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "fixture_scanned",
+        "filename": "fixture_scanned.pdf",
+        "file_type": "pdf",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "INV-001",
+            "invoice_date": null,
+            "supplier_name": null,
+            "customer_name": null,
+            "subtotal": null,
+            "tax": null,
+            "total": "1250.00",
+            "currency": null,
+            "line_items": [],
+            "sources": [
+              {
+                "page_numbers": [
+                  1
+                ],
+                "sheet_name": null,
+                "row_start": null,
+                "row_end": null
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 22.879204400000162,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 545,
+          "output_tokens": 72,
+          "total_tokens": 617
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "fixture_scanned",
+        "filename": "fixture_scanned.pdf",
+        "file_type": "pdf",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "INV-001",
+              "invoice_date": null,
+              "supplier_name": null,
+              "customer_name": null,
+              "subtotal": null,
+              "tax": null,
+              "total": "1250.00",
+              "currency": null,
+              "line_items": [],
+              "sources": [
+                {
+                  "page_numbers": [
+                    1
+                  ],
+                  "sheet_name": null,
+                  "row_start": null,
+                  "row_end": null
+                }
+              ],
+              "issues": []
+            },
+            "issues": [
+              {
+                "code": "MISSING_FIELD",
+                "field": "invoice_date",
+                "message": "Required field 'invoice_date' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              },
+              {
+                "code": "MISSING_FIELD",
+                "field": "supplier_name",
+                "message": "Required field 'supplier_name' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              },
+              {
+                "code": "MISSING_FIELD",
+                "field": "customer_name",
+                "message": "Required field 'customer_name' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              },
+              {
+                "code": "MISSING_FIELD",
+                "field": "subtotal",
+                "message": "Required field 'subtotal' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              },
+              {
+                "code": "MISSING_FIELD",
+                "field": "tax",
+                "message": "Required field 'tax' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              },
+              {
+                "code": "MISSING_FIELD",
+                "field": "currency",
+                "message": "Required field 'currency' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              },
+              {
+                "code": "MISSING_FIELD",
+                "field": "line_items",
+                "message": "Required field 'line_items' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              },
+              {
+                "code": "CALCULATION_UNVERIFIABLE",
+                "field": "subtotal",
+                "message": "Subtotal calculation cannot be verified because required values are unavailable.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              },
+              {
+                "code": "CALCULATION_UNVERIFIABLE",
+                "field": "total",
+                "message": "Total calculation cannot be verified because required values are unavailable.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 22.879204400000162,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 545,
+          "output_tokens": 72,
+          "total_tokens": 617
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "requires_review"
+      },
+      "validation_check": {
+        "expected_status": "requires_review",
+        "actual_status": "requires_review",
+        "expected_codes": [
+          "MISSING_FIELD",
+          "CALCULATION_UNVERIFIABLE"
+        ],
+        "actual_codes": [
+          "CALCULATION_UNVERIFIABLE",
+          "MISSING_FIELD"
+        ],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 0,
+            "present_total": 0
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 0,
+            "present_total": 0
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 0,
+            "present_total": 0
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 0,
+            "present_total": 0
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 0,
+            "present_total": 0
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 0,
+            "present_total": 0
+          }
+        },
+        "line_expected": 0,
+        "line_predicted": 0,
+        "line_exact": 0,
+        "line_field_correct": 0,
+        "line_field_total": 0,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 0.6052,
+      "extraction_seconds": 22.8792,
+      "validation_seconds": 0.0002,
+      "elapsed_seconds": 23.4878,
+      "expected_invalid": false
+    },
+    {
+      "id": "scanned_01",
+      "file": "documents/valid/scanned_01.pdf",
+      "format": "scanned_pdf",
+      "provisional": true,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "scanned_01",
+        "filename": "scanned_01.pdf",
+        "file_type": "pdf",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "SCN-001",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Scan Supplier 1",
+            "customer_name": "Harbor Retail",
+            "subtotal": "90.00",
+            "tax": "9.00",
+            "total": "99.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "90.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [
+                  1
+                ],
+                "sheet_name": null,
+                "row_start": null,
+                "row_end": null
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 22.62292999998317,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 627,
+          "output_tokens": 183,
+          "total_tokens": 810
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "scanned_01",
+        "filename": "scanned_01.pdf",
+        "file_type": "pdf",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "SCN-001",
+              "invoice_date": "2026-10-15",
+              "supplier_name": "Scan Supplier 1",
+              "customer_name": "Harbor Retail",
+              "subtotal": "90.00",
+              "tax": "9.00",
+              "total": "99.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Consulting service",
+                  "quantity": "2",
+                  "unit_price": "50.00",
+                  "amount": "90.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [
+                    1
+                  ],
+                  "sheet_name": null,
+                  "row_start": null,
+                  "row_end": null
+                }
+              ],
+              "issues": []
+            },
+            "issues": [
+              {
+                "code": "LINE_ITEM_MISMATCH",
+                "field": "amount",
+                "message": "Line-item amount does not match quantity multiplied by unit price.",
+                "expected_value": "100.00",
+                "actual_value": "90.00",
+                "difference": "10.00",
+                "line_item_index": 0,
+                "sources": [
+                  {
+                    "page_numbers": [
+                      1
+                    ],
+                    "sheet_name": null,
+                    "row_start": null,
+                    "row_end": null
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 22.62292999998317,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 627,
+          "output_tokens": 183,
+          "total_tokens": 810
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "requires_review"
+      },
+      "validation_check": {
+        "expected_status": "requires_review",
+        "actual_status": "requires_review",
+        "expected_codes": [
+          "LINE_ITEM_MISMATCH"
+        ],
+        "actual_codes": [
+          "LINE_ITEM_MISMATCH"
+        ],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          }
+        },
+        "line_expected": 1,
+        "line_predicted": 1,
+        "line_exact": 1,
+        "line_field_correct": 4,
+        "line_field_total": 4,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 1.15,
+      "extraction_seconds": 22.623,
+      "validation_seconds": 0.0002,
+      "elapsed_seconds": 23.7739,
+      "expected_invalid": false
+    },
+    {
+      "id": "scanned_02",
+      "file": "documents/valid/scanned_02.pdf",
+      "format": "scanned_pdf",
+      "provisional": true,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "scanned_02",
+        "filename": "scanned_02.pdf",
+        "file_type": "pdf",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "SCN-002",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Scan Supplier 2",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [
+                  1
+                ],
+                "sheet_name": null,
+                "row_start": null,
+                "row_end": null
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 23.09021289998782,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 630,
+          "output_tokens": 187,
+          "total_tokens": 817
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "scanned_02",
+        "filename": "scanned_02.pdf",
+        "file_type": "pdf",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "SCN-002",
+              "invoice_date": "2026-10-15",
+              "supplier_name": "Scan Supplier 2",
+              "customer_name": "Harbor Retail",
+              "subtotal": "100.00",
+              "tax": "10.00",
+              "total": "110.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Consulting service",
+                  "quantity": "2",
+                  "unit_price": "50.00",
+                  "amount": "100.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [
+                    1
+                  ],
+                  "sheet_name": null,
+                  "row_start": null,
+                  "row_end": null
+                }
+              ],
+              "issues": []
+            },
+            "issues": []
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 23.09021289998782,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 630,
+          "output_tokens": 187,
+          "total_tokens": 817
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "valid"
+      },
+      "validation_check": {
+        "expected_status": "valid",
+        "actual_status": "valid",
+        "expected_codes": [],
+        "actual_codes": [],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          }
+        },
+        "line_expected": 1,
+        "line_predicted": 1,
+        "line_exact": 1,
+        "line_field_correct": 4,
+        "line_field_total": 4,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 1.1532,
+      "extraction_seconds": 23.0902,
+      "validation_seconds": 0.0002,
+      "elapsed_seconds": 24.2442,
+      "expected_invalid": false
+    },
+    {
+      "id": "scanned_03",
+      "file": "documents/valid/scanned_03.pdf",
+      "format": "scanned_pdf",
+      "provisional": true,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "scanned_03",
+        "filename": "scanned_03.pdf",
+        "file_type": "pdf",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "SCN-003",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Scan Supplier 3",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [
+                  1
+                ],
+                "sheet_name": null,
+                "row_start": null,
+                "row_end": null
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 22.765919600002235,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 630,
+          "output_tokens": 187,
+          "total_tokens": 817
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "scanned_03",
+        "filename": "scanned_03.pdf",
+        "file_type": "pdf",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "SCN-003",
+              "invoice_date": "2026-10-15",
+              "supplier_name": "Scan Supplier 3",
+              "customer_name": "Harbor Retail",
+              "subtotal": "100.00",
+              "tax": "10.00",
+              "total": "110.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Consulting service",
+                  "quantity": "2",
+                  "unit_price": "50.00",
+                  "amount": "100.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [
+                    1
+                  ],
+                  "sheet_name": null,
+                  "row_start": null,
+                  "row_end": null
+                }
+              ],
+              "issues": []
+            },
+            "issues": []
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 22.765919600002235,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 630,
+          "output_tokens": 187,
+          "total_tokens": 817
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "valid"
+      },
+      "validation_check": {
+        "expected_status": "valid",
+        "actual_status": "valid",
+        "expected_codes": [],
+        "actual_codes": [],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          }
+        },
+        "line_expected": 1,
+        "line_predicted": 1,
+        "line_exact": 1,
+        "line_field_correct": 4,
+        "line_field_total": 4,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 1.1908,
+      "extraction_seconds": 22.766,
+      "validation_seconds": 0.0002,
+      "elapsed_seconds": 23.9574,
+      "expected_invalid": false
+    },
+    {
+      "id": "image_01",
+      "file": "documents/valid/image_01.png",
+      "format": "png",
+      "provisional": true,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "image_01",
+        "filename": "image_01.png",
+        "file_type": "png",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "IMG-001",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Image Supplier 1",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [
+                  1
+                ],
+                "sheet_name": null,
+                "row_start": null,
+                "row_end": null
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 23.131229799997527,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 629,
+          "output_tokens": 186,
+          "total_tokens": 815
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "image_01",
+        "filename": "image_01.png",
+        "file_type": "png",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "IMG-001",
+              "invoice_date": "2026-10-15",
+              "supplier_name": "Image Supplier 1",
+              "customer_name": "Harbor Retail",
+              "subtotal": "100.00",
+              "tax": "10.00",
+              "total": "110.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Consulting service",
+                  "quantity": "2",
+                  "unit_price": "50.00",
+                  "amount": "100.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [
+                    1
+                  ],
+                  "sheet_name": null,
+                  "row_start": null,
+                  "row_end": null
+                }
+              ],
+              "issues": []
+            },
+            "issues": []
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 23.131229799997527,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 629,
+          "output_tokens": 186,
+          "total_tokens": 815
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "valid"
+      },
+      "validation_check": {
+        "expected_status": "valid",
+        "actual_status": "valid",
+        "expected_codes": [],
+        "actual_codes": [],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          }
+        },
+        "line_expected": 1,
+        "line_predicted": 1,
+        "line_exact": 1,
+        "line_field_correct": 4,
+        "line_field_total": 4,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 0.7589,
+      "extraction_seconds": 23.1313,
+      "validation_seconds": 0.0001,
+      "elapsed_seconds": 23.891,
+      "expected_invalid": false
+    },
+    {
+      "id": "image_02",
+      "file": "documents/valid/image_02.png",
+      "format": "png",
+      "provisional": true,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "image_02",
+        "filename": "image_02.png",
+        "file_type": "png",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "IMG-002",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Image Supplier 2",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [
+                  1
+                ],
+                "sheet_name": null,
+                "row_start": null,
+                "row_end": null
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 23.27678429998923,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 629,
+          "output_tokens": 137,
+          "total_tokens": 766
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "image_02",
+        "filename": "image_02.png",
+        "file_type": "png",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "IMG-002",
+              "invoice_date": "2026-10-15",
+              "supplier_name": "Image Supplier 2",
+              "customer_name": "Harbor Retail",
+              "subtotal": "100.00",
+              "tax": "10.00",
+              "total": "110.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Consulting service",
+                  "quantity": "2",
+                  "unit_price": "50.00",
+                  "amount": "100.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [
+                    1
+                  ],
+                  "sheet_name": null,
+                  "row_start": null,
+                  "row_end": null
+                }
+              ],
+              "issues": []
+            },
+            "issues": []
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 23.27678429998923,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 629,
+          "output_tokens": 137,
+          "total_tokens": 766
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "valid"
+      },
+      "validation_check": {
+        "expected_status": "valid",
+        "actual_status": "valid",
+        "expected_codes": [],
+        "actual_codes": [],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          }
+        },
+        "line_expected": 1,
+        "line_predicted": 1,
+        "line_exact": 1,
+        "line_field_correct": 4,
+        "line_field_total": 4,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 0.7646,
+      "extraction_seconds": 23.2768,
+      "validation_seconds": 0.0002,
+      "elapsed_seconds": 24.042,
+      "expected_invalid": false
+    },
+    {
+      "id": "image_03",
+      "file": "documents/valid/image_03.jpg",
+      "format": "jpeg",
+      "provisional": true,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "image_03",
+        "filename": "image_03.jpg",
+        "file_type": "jpeg",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "IMG-003",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Image Supplier 3",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [
+                  1
+                ],
+                "sheet_name": null,
+                "row_start": null,
+                "row_end": null
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 23.4934814000153,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 629,
+          "output_tokens": 137,
+          "total_tokens": 766
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "image_03",
+        "filename": "image_03.jpg",
+        "file_type": "jpeg",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "IMG-003",
+              "invoice_date": "2026-10-15",
+              "supplier_name": "Image Supplier 3",
+              "customer_name": "Harbor Retail",
+              "subtotal": "100.00",
+              "tax": "10.00",
+              "total": "110.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Consulting service",
+                  "quantity": "2",
+                  "unit_price": "50.00",
+                  "amount": "100.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [
+                    1
+                  ],
+                  "sheet_name": null,
+                  "row_start": null,
+                  "row_end": null
+                }
+              ],
+              "issues": []
+            },
+            "issues": []
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 23.4934814000153,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 629,
+          "output_tokens": 137,
+          "total_tokens": 766
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "valid"
+      },
+      "validation_check": {
+        "expected_status": "valid",
+        "actual_status": "valid",
+        "expected_codes": [],
+        "actual_codes": [],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          }
+        },
+        "line_expected": 1,
+        "line_predicted": 1,
+        "line_exact": 1,
+        "line_field_correct": 4,
+        "line_field_total": 4,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 0.7749,
+      "extraction_seconds": 23.4935,
+      "validation_seconds": 0.0002,
+      "elapsed_seconds": 24.2691,
+      "expected_invalid": false
+    },
+    {
+      "id": "image_04",
+      "file": "documents/valid/image_04.tiff",
+      "format": "tiff",
+      "provisional": true,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "image_04",
+        "filename": "image_04.tiff",
+        "file_type": "tiff",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "IMG-004",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Image Supplier 4",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [
+                  1
+                ],
+                "sheet_name": null,
+                "row_start": null,
+                "row_end": null
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 23.5746176999819,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 629,
+          "output_tokens": 186,
+          "total_tokens": 815
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "image_04",
+        "filename": "image_04.tiff",
+        "file_type": "tiff",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "IMG-004",
+              "invoice_date": "2026-10-15",
+              "supplier_name": "Image Supplier 4",
+              "customer_name": "Harbor Retail",
+              "subtotal": "100.00",
+              "tax": "10.00",
+              "total": "110.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Consulting service",
+                  "quantity": "2",
+                  "unit_price": "50.00",
+                  "amount": "100.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [
+                    1
+                  ],
+                  "sheet_name": null,
+                  "row_start": null,
+                  "row_end": null
+                }
+              ],
+              "issues": []
+            },
+            "issues": []
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 23.5746176999819,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 629,
+          "output_tokens": 186,
+          "total_tokens": 815
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "valid"
+      },
+      "validation_check": {
+        "expected_status": "valid",
+        "actual_status": "valid",
+        "expected_codes": [],
+        "actual_codes": [],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          }
+        },
+        "line_expected": 1,
+        "line_predicted": 1,
+        "line_exact": 1,
+        "line_field_correct": 4,
+        "line_field_total": 4,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 0.8406,
+      "extraction_seconds": 23.5747,
+      "validation_seconds": 0.0001,
+      "elapsed_seconds": 24.416,
+      "expected_invalid": false
+    },
+    {
+      "id": "fixture_multisheet",
+      "file": "documents/valid/fixture_multisheet.xlsx",
+      "format": "xlsx",
+      "provisional": true,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "fixture_multisheet",
+        "filename": "fixture_multisheet.xlsx",
+        "file_type": "xlsx",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "000123",
+            "invoice_date": null,
+            "supplier_name": null,
+            "customer_name": null,
+            "subtotal": null,
+            "tax": null,
+            "total": "1250.5",
+            "currency": null,
+            "line_items": [],
+            "sources": [
+              {
+                "page_numbers": [],
+                "sheet_name": "Invoice",
+                "row_start": 1,
+                "row_end": 2
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 46.612679899990326,
+          "api_requests": 2,
+          "successful_requests": 2,
+          "failed_requests": 0,
+          "input_tokens": 1078,
+          "output_tokens": 114,
+          "total_tokens": 1192
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "fixture_multisheet",
+        "filename": "fixture_multisheet.xlsx",
+        "file_type": "xlsx",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "000123",
+              "invoice_date": null,
+              "supplier_name": null,
+              "customer_name": null,
+              "subtotal": null,
+              "tax": null,
+              "total": "1250.5",
+              "currency": null,
+              "line_items": [],
+              "sources": [
+                {
+                  "page_numbers": [],
+                  "sheet_name": "Invoice",
+                  "row_start": 1,
+                  "row_end": 2
+                }
+              ],
+              "issues": []
+            },
+            "issues": [
+              {
+                "code": "MISSING_FIELD",
+                "field": "invoice_date",
+                "message": "Required field 'invoice_date' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [],
+                    "sheet_name": "Invoice",
+                    "row_start": 1,
+                    "row_end": 2
+                  }
+                ]
+              },
+              {
+                "code": "MISSING_FIELD",
+                "field": "supplier_name",
+                "message": "Required field 'supplier_name' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [],
+                    "sheet_name": "Invoice",
+                    "row_start": 1,
+                    "row_end": 2
+                  }
+                ]
+              },
+              {
+                "code": "MISSING_FIELD",
+                "field": "customer_name",
+                "message": "Required field 'customer_name' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [],
+                    "sheet_name": "Invoice",
+                    "row_start": 1,
+                    "row_end": 2
+                  }
+                ]
+              },
+              {
+                "code": "MISSING_FIELD",
+                "field": "subtotal",
+                "message": "Required field 'subtotal' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [],
+                    "sheet_name": "Invoice",
+                    "row_start": 1,
+                    "row_end": 2
+                  }
+                ]
+              },
+              {
+                "code": "MISSING_FIELD",
+                "field": "tax",
+                "message": "Required field 'tax' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [],
+                    "sheet_name": "Invoice",
+                    "row_start": 1,
+                    "row_end": 2
+                  }
+                ]
+              },
+              {
+                "code": "MISSING_FIELD",
+                "field": "currency",
+                "message": "Required field 'currency' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [],
+                    "sheet_name": "Invoice",
+                    "row_start": 1,
+                    "row_end": 2
+                  }
+                ]
+              },
+              {
+                "code": "MISSING_FIELD",
+                "field": "line_items",
+                "message": "Required field 'line_items' is missing.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [],
+                    "sheet_name": "Invoice",
+                    "row_start": 1,
+                    "row_end": 2
+                  }
+                ]
+              },
+              {
+                "code": "CALCULATION_UNVERIFIABLE",
+                "field": "subtotal",
+                "message": "Subtotal calculation cannot be verified because required values are unavailable.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [],
+                    "sheet_name": "Invoice",
+                    "row_start": 1,
+                    "row_end": 2
+                  }
+                ]
+              },
+              {
+                "code": "CALCULATION_UNVERIFIABLE",
+                "field": "total",
+                "message": "Total calculation cannot be verified because required values are unavailable.",
+                "expected_value": null,
+                "actual_value": null,
+                "difference": null,
+                "line_item_index": null,
+                "sources": [
+                  {
+                    "page_numbers": [],
+                    "sheet_name": "Invoice",
+                    "row_start": 1,
+                    "row_end": 2
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 46.612679899990326,
+          "api_requests": 2,
+          "successful_requests": 2,
+          "failed_requests": 0,
+          "input_tokens": 1078,
+          "output_tokens": 114,
+          "total_tokens": 1192
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "requires_review"
+      },
+      "validation_check": {
+        "expected_status": "requires_review",
+        "actual_status": "requires_review",
+        "expected_codes": [
+          "MISSING_FIELD",
+          "CALCULATION_UNVERIFIABLE"
+        ],
+        "actual_codes": [
+          "CALCULATION_UNVERIFIABLE",
+          "MISSING_FIELD"
+        ],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 0,
+            "present_total": 0
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 0,
+            "present_total": 0
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 0,
+            "present_total": 0
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 0,
+            "present_total": 0
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 0,
+            "present_total": 0
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 0,
+            "total": 1,
+            "present_correct": 0,
+            "present_total": 1
+          }
+        },
+        "line_expected": 0,
+        "line_predicted": 0,
+        "line_exact": 0,
+        "line_field_correct": 0,
+        "line_field_total": 0,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": false
+            },
+            "line_items": [],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 0.3229,
+      "extraction_seconds": 46.6128,
+      "validation_seconds": 0.0002,
+      "elapsed_seconds": 46.9363,
+      "expected_invalid": false
+    },
+    {
+      "id": "workbook_01",
+      "file": "documents/valid/workbook_01.xlsx",
+      "format": "xlsx",
+      "provisional": false,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "workbook_01",
+        "filename": "workbook_01.xlsx",
+        "file_type": "xlsx",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "XLSX-001",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Workbook Supplier 1",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [],
+                "sheet_name": "Invoice",
+                "row_start": 1,
+                "row_end": 11
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 24.42380809999304,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 640,
+          "output_tokens": 188,
+          "total_tokens": 828
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "workbook_01",
+        "filename": "workbook_01.xlsx",
+        "file_type": "xlsx",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "XLSX-001",
+              "invoice_date": "2026-10-15",
+              "supplier_name": "Workbook Supplier 1",
+              "customer_name": "Harbor Retail",
+              "subtotal": "100.00",
+              "tax": "10.00",
+              "total": "110.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Consulting service",
+                  "quantity": "2",
+                  "unit_price": "50.00",
+                  "amount": "100.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [],
+                  "sheet_name": "Invoice",
+                  "row_start": 1,
+                  "row_end": 11
+                }
+              ],
+              "issues": []
+            },
+            "issues": []
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 24.42380809999304,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 640,
+          "output_tokens": 188,
+          "total_tokens": 828
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "valid"
+      },
+      "validation_check": {
+        "expected_status": "valid",
+        "actual_status": "valid",
+        "expected_codes": [],
+        "actual_codes": [],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          }
+        },
+        "line_expected": 1,
+        "line_predicted": 1,
+        "line_exact": 1,
+        "line_field_correct": 4,
+        "line_field_total": 4,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 0.005,
+      "extraction_seconds": 24.4238,
+      "validation_seconds": 0.0002,
+      "elapsed_seconds": 24.4294,
+      "expected_invalid": false
+    },
+    {
+      "id": "workbook_02",
+      "file": "documents/valid/workbook_02.xlsx",
+      "format": "xlsx",
+      "provisional": false,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "workbook_02",
+        "filename": "workbook_02.xlsx",
+        "file_type": "xlsx",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "DIG-003",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Digital Supplier 3",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [],
+                "sheet_name": "Invoice",
+                "row_start": 1,
+                "row_end": 11
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 24.379994400020223,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 638,
+          "output_tokens": 186,
+          "total_tokens": 824
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "workbook_02",
+        "filename": "workbook_02.xlsx",
+        "file_type": "xlsx",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "DIG-003",
+              "invoice_date": "2026-10-15",
+              "supplier_name": "Digital Supplier 3",
+              "customer_name": "Harbor Retail",
+              "subtotal": "100.00",
+              "tax": "10.00",
+              "total": "110.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Consulting service",
+                  "quantity": "2",
+                  "unit_price": "50.00",
+                  "amount": "100.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [],
+                  "sheet_name": "Invoice",
+                  "row_start": 1,
+                  "row_end": 11
+                }
+              ],
+              "issues": []
+            },
+            "issues": []
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 24.379994400020223,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 638,
+          "output_tokens": 186,
+          "total_tokens": 824
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "valid"
+      },
+      "validation_check": {
+        "expected_status": "valid",
+        "actual_status": "valid",
+        "expected_codes": [],
+        "actual_codes": [],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          }
+        },
+        "line_expected": 1,
+        "line_predicted": 1,
+        "line_exact": 1,
+        "line_field_correct": 4,
+        "line_field_total": 4,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 0.006,
+      "extraction_seconds": 24.38,
+      "validation_seconds": 0.0001,
+      "elapsed_seconds": 24.3867,
+      "expected_invalid": false
+    },
+    {
+      "id": "legacy_01",
+      "file": "documents/valid/legacy_01.xls",
+      "format": "xls",
+      "provisional": false,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "legacy_01",
+        "filename": "legacy_01.xls",
+        "file_type": "xls",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "XLS-001",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Legacy Supplier",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [],
+                "sheet_name": "Invoice",
+                "row_start": 1,
+                "row_end": 11
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 23.902071499993326,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 637,
+          "output_tokens": 186,
+          "total_tokens": 823
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "legacy_01",
+        "filename": "legacy_01.xls",
+        "file_type": "xls",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "XLS-001",
+              "invoice_date": "2026-10-15",
+              "supplier_name": "Legacy Supplier",
+              "customer_name": "Harbor Retail",
+              "subtotal": "100.00",
+              "tax": "10.00",
+              "total": "110.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Consulting service",
+                  "quantity": "2",
+                  "unit_price": "50.00",
+                  "amount": "100.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [],
+                  "sheet_name": "Invoice",
+                  "row_start": 1,
+                  "row_end": 11
+                }
+              ],
+              "issues": []
+            },
+            "issues": []
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 23.902071499993326,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 637,
+          "output_tokens": 186,
+          "total_tokens": 823
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "valid"
+      },
+      "validation_check": {
+        "expected_status": "valid",
+        "actual_status": "valid",
+        "expected_codes": [],
+        "actual_codes": [],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          }
+        },
+        "line_expected": 1,
+        "line_predicted": 1,
+        "line_exact": 1,
+        "line_field_correct": 4,
+        "line_field_total": 4,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 0.0031,
+      "extraction_seconds": 23.9021,
+      "validation_seconds": 0.0001,
+      "elapsed_seconds": 23.9057,
+      "expected_invalid": false
+    },
+    {
+      "id": "rows_01",
+      "file": "documents/valid/rows_01.csv",
+      "format": "csv",
+      "provisional": false,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "rows_01",
+        "filename": "rows_01.csv",
+        "file_type": "csv",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "CSV-001",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "CSV Supplier 1",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [],
+                "sheet_name": "rows_01",
+                "row_start": 1,
+                "row_end": 11
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 23.4487977999961,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 641,
+          "output_tokens": 186,
+          "total_tokens": 827
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "rows_01",
+        "filename": "rows_01.csv",
+        "file_type": "csv",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "CSV-001",
+              "invoice_date": "2026-10-15",
+              "supplier_name": "CSV Supplier 1",
+              "customer_name": "Harbor Retail",
+              "subtotal": "100.00",
+              "tax": "10.00",
+              "total": "110.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Consulting service",
+                  "quantity": "2",
+                  "unit_price": "50.00",
+                  "amount": "100.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [],
+                  "sheet_name": "rows_01",
+                  "row_start": 1,
+                  "row_end": 11
+                }
+              ],
+              "issues": []
+            },
+            "issues": []
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 23.4487977999961,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 641,
+          "output_tokens": 186,
+          "total_tokens": 827
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "valid"
+      },
+      "validation_check": {
+        "expected_status": "valid",
+        "actual_status": "valid",
+        "expected_codes": [],
+        "actual_codes": [],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          }
+        },
+        "line_expected": 1,
+        "line_predicted": 1,
+        "line_exact": 1,
+        "line_field_correct": 4,
+        "line_field_total": 4,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 0.0033,
+      "extraction_seconds": 23.4488,
+      "validation_seconds": 0.0001,
+      "elapsed_seconds": 23.4526,
+      "expected_invalid": false
+    },
+    {
+      "id": "rows_02",
+      "file": "documents/valid/rows_02.csv",
+      "format": "csv",
+      "provisional": false,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "rows_02",
+        "filename": "rows_02.csv",
+        "file_type": "csv",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "CSV-002",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "CSV Supplier 2",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Cloud, subscription",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [],
+                "sheet_name": "rows_02",
+                "row_start": 1,
+                "row_end": 11
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 24.235407800006215,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 642,
+          "output_tokens": 186,
+          "total_tokens": 828
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "rows_02",
+        "filename": "rows_02.csv",
+        "file_type": "csv",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "CSV-002",
+              "invoice_date": "2026-10-15",
+              "supplier_name": "CSV Supplier 2",
+              "customer_name": "Harbor Retail",
+              "subtotal": "100.00",
+              "tax": "10.00",
+              "total": "110.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Cloud, subscription",
+                  "quantity": "2",
+                  "unit_price": "50.00",
+                  "amount": "100.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [],
+                  "sheet_name": "rows_02",
+                  "row_start": 1,
+                  "row_end": 11
+                }
+              ],
+              "issues": []
+            },
+            "issues": []
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 24.235407800006215,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 642,
+          "output_tokens": 186,
+          "total_tokens": 828
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "valid"
+      },
+      "validation_check": {
+        "expected_status": "valid",
+        "actual_status": "valid",
+        "expected_codes": [],
+        "actual_codes": [],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          }
+        },
+        "line_expected": 1,
+        "line_predicted": 1,
+        "line_exact": 1,
+        "line_field_correct": 4,
+        "line_field_total": 4,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 0.0006,
+      "extraction_seconds": 24.2354,
+      "validation_seconds": 0.0001,
+      "elapsed_seconds": 24.2365,
+      "expected_invalid": false
+    },
+    {
+      "id": "rows_03",
+      "file": "documents/valid/rows_03.csv",
+      "format": "csv",
+      "provisional": false,
+      "outcome": "success",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "success",
+        "errors": []
+      },
+      "extraction": {
+        "schema_version": "1.0",
+        "document_id": "rows_03",
+        "filename": "rows_03.csv",
+        "file_type": "csv",
+        "status": "success",
+        "invoices": [
+          {
+            "invoice_number": "CSV-003",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "CSV Supplier 3",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00",
+                "sources": [],
+                "issues": []
+              }
+            ],
+            "sources": [
+              {
+                "page_numbers": [],
+                "sheet_name": "rows_03",
+                "row_start": 1,
+                "row_end": 11
+              }
+            ],
+            "issues": []
+          }
+        ],
+        "metrics": {
+          "processing_time_seconds": 24.206561500002863,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 641,
+          "output_tokens": 137,
+          "total_tokens": 778
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": []
+      },
+      "validation": {
+        "document_id": "rows_03",
+        "filename": "rows_03.csv",
+        "file_type": "csv",
+        "extraction_status": "success",
+        "invoices": [
+          {
+            "invoice_index": 0,
+            "invoice": {
+              "invoice_number": "CSV-003",
+              "invoice_date": "2026-10-15",
+              "supplier_name": "CSV Supplier 3",
+              "customer_name": "Harbor Retail",
+              "subtotal": "100.00",
+              "tax": "10.00",
+              "total": "110.00",
+              "currency": "USD",
+              "line_items": [
+                {
+                  "description": "Consulting service",
+                  "quantity": "2",
+                  "unit_price": "50.00",
+                  "amount": "100.00",
+                  "sources": [],
+                  "issues": []
+                }
+              ],
+              "sources": [
+                {
+                  "page_numbers": [],
+                  "sheet_name": "rows_03",
+                  "row_start": 1,
+                  "row_end": 11
+                }
+              ],
+              "issues": []
+            },
+            "issues": []
+          }
+        ],
+        "issues": [],
+        "metrics": {
+          "processing_time_seconds": 24.206561500002863,
+          "api_requests": 1,
+          "successful_requests": 1,
+          "failed_requests": 0,
+          "input_tokens": 641,
+          "output_tokens": 137,
+          "total_tokens": 778
+        },
+        "warnings": [
+          "Source references indicate chunk coverage, not exact field locations."
+        ],
+        "errors": [],
+        "status": "valid"
+      },
+      "validation_check": {
+        "expected_status": "valid",
+        "actual_status": "valid",
+        "expected_codes": [],
+        "actual_codes": [],
+        "missing_codes": [],
+        "unexpected_codes": []
+      },
+      "score": {
+        "invoice_expected": 1,
+        "invoice_predicted": 1,
+        "invoice_matched": 1,
+        "missing_invoice_indexes": [],
+        "extra_invoice_indexes": [],
+        "fields": {
+          "invoice_number": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "invoice_date": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "supplier_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "customer_name": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "subtotal": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "tax": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "total": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          },
+          "currency": {
+            "correct": 1,
+            "total": 1,
+            "present_correct": 1,
+            "present_total": 1
+          }
+        },
+        "line_expected": 1,
+        "line_predicted": 1,
+        "line_exact": 1,
+        "line_field_correct": 4,
+        "line_field_total": 4,
+        "comparisons": [
+          {
+            "expected_index": 0,
+            "actual_index": 0,
+            "fields": {
+              "invoice_number": true,
+              "invoice_date": true,
+              "supplier_name": true,
+              "customer_name": true,
+              "subtotal": true,
+              "tax": true,
+              "total": true,
+              "currency": true
+            },
+            "line_items": [
+              {
+                "expected_index": 0,
+                "actual_index": 0,
+                "fields": {
+                  "description": true,
+                  "quantity": true,
+                  "unit_price": true,
+                  "amount": true
+                }
+              }
+            ],
+            "missing_line_indexes": [],
+            "extra_line_indexes": []
+          }
+        ]
+      },
+      "error": null,
+      "document_processing_seconds": 0.002,
+      "extraction_seconds": 24.2066,
+      "validation_seconds": 0.0001,
+      "elapsed_seconds": 24.2092,
+      "expected_invalid": false
+    },
+    {
+      "id": "invalid_empty_pdf",
+      "file": "documents/invalid/empty.pdf",
+      "format": "pdf",
+      "provisional": false,
+      "outcome": "rejected_by_preflight",
+      "expected_upload_status": 400,
+      "upload_preflight": 400,
+      "document_processing": null,
+      "extraction": null,
+      "validation": null,
+      "validation_check": null,
+      "score": null,
+      "error": null,
+      "document_processing_seconds": null,
+      "extraction_seconds": null,
+      "validation_seconds": null,
+      "elapsed_seconds": 0.0004,
+      "expected_invalid": true
+    },
+    {
+      "id": "invalid_wrong_signature_png",
+      "file": "documents/invalid/wrong_signature.png",
+      "format": "png",
+      "provisional": false,
+      "outcome": "rejected_by_preflight",
+      "expected_upload_status": 415,
+      "upload_preflight": 415,
+      "document_processing": null,
+      "extraction": null,
+      "validation": null,
+      "validation_check": null,
+      "score": null,
+      "error": null,
+      "document_processing_seconds": null,
+      "extraction_seconds": null,
+      "validation_seconds": null,
+      "elapsed_seconds": 0.0003,
+      "expected_invalid": true
+    },
+    {
+      "id": "invalid_unsupported_txt",
+      "file": "documents/invalid/unsupported.txt",
+      "format": "txt",
+      "provisional": false,
+      "outcome": "rejected_by_preflight",
+      "expected_upload_status": 415,
+      "upload_preflight": 415,
+      "document_processing": null,
+      "extraction": null,
+      "validation": null,
+      "validation_check": null,
+      "score": null,
+      "error": null,
+      "document_processing_seconds": null,
+      "extraction_seconds": null,
+      "validation_seconds": null,
+      "elapsed_seconds": 0.0004,
+      "expected_invalid": true
+    },
+    {
+      "id": "invalid_corrupt_pdf",
+      "file": "documents/invalid/corrupt.pdf",
+      "format": "pdf",
+      "provisional": false,
+      "outcome": "document_processing_failed",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "failed",
+        "errors": [
+          "PDF_PROCESSING_ERROR"
+        ]
+      },
+      "extraction": null,
+      "validation": null,
+      "validation_check": null,
+      "score": null,
+      "error": null,
+      "document_processing_seconds": 0.0008,
+      "extraction_seconds": null,
+      "validation_seconds": null,
+      "elapsed_seconds": 0.001,
+      "expected_invalid": true
+    },
+    {
+      "id": "invalid_corrupt_xlsx",
+      "file": "documents/invalid/corrupt.xlsx",
+      "format": "xlsx",
+      "provisional": false,
+      "outcome": "document_processing_failed",
+      "expected_upload_status": 202,
+      "upload_preflight": 202,
+      "document_processing": {
+        "status": "failed",
+        "errors": [
+          "FILE_DETECTION_FAILED"
+        ]
+      },
+      "extraction": null,
+      "validation": null,
+      "validation_check": null,
+      "score": null,
+      "error": null,
+      "document_processing_seconds": 0.0001,
+      "extraction_seconds": null,
+      "validation_seconds": null,
+      "elapsed_seconds": 0.0003,
+      "expected_invalid": true
+    }
+  ],
+  "groups": [
+    {
+      "id": "duplicate_pair",
+      "status": "evaluated",
+      "expected": [
+        "DUPLICATE_INVOICE"
+      ],
+      "actual": [
+        "DUPLICATE_INVOICE"
+      ],
+      "missing": [],
+      "documents": [
+        {
+          "file": "documents/valid/digital_01.pdf",
+          "actual": [
+            "DUPLICATE_INVOICE"
+          ],
+          "missing": []
+        },
+        {
+          "file": "documents/valid/digital_02.pdf",
+          "actual": [
+            "DUPLICATE_INVOICE"
+          ],
+          "missing": []
+        }
+      ]
+    },
+    {
+      "id": "cross_format_discrepancy",
+      "status": "evaluated",
+      "expected": [
+        "DUPLICATE_INVOICE",
+        "CROSS_DOCUMENT_MISMATCH"
+      ],
+      "actual": [
+        "CROSS_DOCUMENT_MISMATCH",
+        "DUPLICATE_INVOICE",
+        "TOTAL_MISMATCH"
+      ],
+      "missing": [],
+      "documents": [
+        {
+          "file": "documents/valid/digital_03.pdf",
+          "actual": [
+            "CROSS_DOCUMENT_MISMATCH",
+            "DUPLICATE_INVOICE",
+            "TOTAL_MISMATCH"
+          ],
+          "missing": []
+        },
+        {
+          "file": "documents/valid/workbook_02.xlsx",
+          "actual": [
+            "CROSS_DOCUMENT_MISMATCH",
+            "DUPLICATE_INVOICE"
+          ],
+          "missing": []
+        }
+      ]
+    }
+  ]
+}
