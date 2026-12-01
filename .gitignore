@@ -21,6 +21,8 @@ coverage.xml
 .env
 .env.*
 !.env.example
+# Local database credentials (including Compose env files)
+.env.database.local
 
 # Temporary and runtime files
 *.tmp

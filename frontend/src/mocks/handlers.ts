@@ -59,16 +59,21 @@ export const handlers = [
     const body = await request.json() as CorrectionRequest
     if (body.revision !== result.revision) return error(409, 'REVISION_CONFLICT', 'Result revision changed.')
     const invoice = result.extraction.invoices[body.invoice_index]
-    if (!invoice || !body.reason?.trim() || (!Object.keys(body.fields ?? {}).length && !(body.line_item_updates ?? []).length)) return error(422, 'VALIDATION_ERROR', 'Invalid correction.')
+    if (!invoice || !body.reason?.trim() || (!body.approve && !Object.keys(body.fields ?? {}).length && !(body.line_item_updates ?? []).length)) return error(422, 'VALIDATION_ERROR', 'Invalid correction.')
     if ((body.line_item_updates ?? []).some(line => !invoice.line_items[line.line_item_index])) return error(422, 'VALIDATION_ERROR', 'Invalid line item.')
     const changes: Record<string, { previous: unknown; new: unknown }> = {}
     for (const [key, value] of Object.entries(body.fields ?? {})) { const previous = invoice[key as keyof typeof invoice]; if (previous !== value) changes[key] = { previous, new: value } }
     for (const line of body.line_item_updates ?? []) for (const [key, value] of Object.entries(line.fields)) { const item = invoice.line_items[line.line_item_index]; const previous = item[key as keyof typeof item]; if (previous !== value) changes[`line_items.${line.line_item_index}.${key}`] = { previous, new: value } }
-    if (!Object.keys(changes).length) return error(422, 'VALIDATION_ERROR', 'No changes.')
+    if (!Object.keys(changes).length && !body.approve) return error(422, 'VALIDATION_ERROR', 'No changes.')
+    const validation = result.validation?.invoices.find(item => item.invoice_index === body.invoice_index)
+    if (body.approve && (!result.validation || result.validation.extraction_status !== 'success' || result.validation.issues.length || !validation || validation.issues.length)) return error(409, 'APPROVAL_BLOCKED', 'Resolve validation issues before approval.')
     Object.assign(invoice, body.fields ?? {})
     for (const line of body.line_item_updates ?? []) Object.assign(invoice.line_items[line.line_item_index], line.fields)
     result.revision += 1
-    result.corrections.push({ revision: result.revision, changed_at: new Date().toISOString(), invoice_index: body.invoice_index, line_item_indexes: (body.line_item_updates ?? []).map(item => item.line_item_index), reason: body.reason, changes })
+    const previousApproval = result.approvals?.filter(item => item.invoice_index === body.invoice_index).at(-1)
+    if (Object.keys(changes).length && previousApproval?.approved && !body.approve) (result.approvals ??= []).push({ invoice_index: body.invoice_index, revision: result.revision, reviewed_revision: previousApproval.reviewed_revision, approved: false, changed_at: new Date().toISOString(), reason: 'Invoice data or validation changed' })
+    if (Object.keys(changes).length) result.corrections.push({ revision: result.revision, changed_at: new Date().toISOString(), invoice_index: body.invoice_index, line_item_indexes: (body.line_item_updates ?? []).map(item => item.line_item_index), reason: body.reason, changes })
+    if (body.approve) (result.approvals ??= []).push({ invoice_index: body.invoice_index, revision: result.revision, reviewed_revision: result.revision, approved: true, changed_at: new Date().toISOString(), reason: body.reason })
     return HttpResponse.json({ document_id: id, revision: result.revision, status: result.status, validation_status: result.validation_status, correction_count: result.corrections.length, validation_issue_count: result.validation?.issue_count ?? 0, affected_document_ids: [id] })
   }),
   http.post(`${API_BASE_URL}/documents/:id/reprocess`, ({ params }) => {
@@ -81,6 +86,7 @@ export const handlers = [
   }),
   http.get(`${API_BASE_URL}/documents/search`, ({ request }) => {
     const params = new URL(request.url).searchParams
+    if (params.get('mode') === 'semantic') return error(503, 'SEMANTIC_UNAVAILABLE', 'Semantic search is not simulated in mock mode.')
     const rawType = params.get('file_type')?.trim().toLowerCase().replace(/^\./, '')
     const type = rawType === 'jpg' ? 'jpeg' : rawType === 'tif' ? 'tiff' : rawType
     const keyword = params.get('q')?.trim().toLowerCase() ?? ''

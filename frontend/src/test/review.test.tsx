@@ -18,6 +18,32 @@ function fixture(id: string, batch: string): DocumentResultsResponse {
   return { document_id: id, batch_id: batch, filename: 'invoice.pdf', status: 'completed', validation_status: 'valid', revision: 1, original_extraction: structuredClone(extraction), extraction, validation: null, corrections: [] }
 }
 describe('corrections', () => {
+  it('submits an individual approval and shows the confirmed status', async () => {
+    const data = fixture('doc', 'batch')
+    data.validation = { document_id: 'doc', filename: 'invoice.pdf', file_type: 'pdf', extraction_status: 'success', invoices: data.extraction!.invoices.map((item, index) => ({ invoice_index: index, invoice: item, issues: [], status: 'valid', requires_manual_review: false, issue_count: 0 })), issues: [], metrics: data.extraction!.metrics, warnings: [], errors: [], invoice_count: 2, status: 'valid', requires_manual_review: false, issue_count: 0 }
+    let submitted: unknown
+    server.use(http.patch(`${API_BASE_URL}/documents/doc/corrections`, async ({ request }) => {
+      submitted = await request.json()
+      data.revision = 2
+      data.approvals = [{ invoice_index: 0, revision: 2, reviewed_revision: 2, approved: true, changed_at: '2026-01-01T00:00:00Z', reason: 'Reviewed' }]
+      return HttpResponse.json({ document_id: 'doc', revision: 2, status: 'completed', validation_status: 'valid', correction_count: 0, validation_issue_count: 0, affected_document_ids: ['doc'] })
+    }), http.get(`${API_BASE_URL}/documents/doc/results`, () => HttpResponse.json(data)))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+    const user = userEvent.setup()
+    render(<QueryClientProvider client={client}><ReviewDrawer result={data} invoiceIndex={0} close={() => {}} /></QueryClientProvider>)
+    expect(screen.getByRole('button', { name: 'Approve invoice' })).toBeDisabled()
+    await user.type(screen.getByLabelText('Correction reason'), 'Reviewed')
+    await user.click(screen.getByRole('button', { name: 'Approve invoice' }))
+    expect(await screen.findByText('Invoice approval: Approved')).toBeInTheDocument()
+    expect(submitted).toEqual({ revision: 1, invoice_index: 0, reason: 'Reviewed', approve: true })
+  })
+  it('blocks approval when validation is unavailable', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+    const user = userEvent.setup()
+    render(<QueryClientProvider client={client}><ReviewDrawer result={fixture('doc', 'batch')} invoiceIndex={0} close={() => {}} /></QueryClientProvider>)
+    await user.type(screen.getByLabelText('Correction reason'), 'Reviewed')
+    expect(screen.getByRole('button', { name: 'Approve invoice' })).toBeDisabled()
+  })
   it('creates only changed fields with exact decimal strings and explicit null', () => {
     const draft = makeDraft(invoice); draft.fields.total = '110.000000000000001'; draft.fields.customer_name = 'Client'; draft.fields.supplier_name = null; draft.lines[0].quantity = '2.50'
     expect(buildCorrection(invoice, draft, 4, 2, ' checked ')).toEqual({ revision: 4, invoice_index: 2, fields: { supplier_name: null, customer_name: 'Client', total: '110.000000000000001' }, line_item_updates: [{ line_item_index: 0, fields: { quantity: '2.50' } }], reason: 'checked' })

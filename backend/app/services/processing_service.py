@@ -9,7 +9,7 @@ from app.ai_extraction.pipeline import extract_document
 from app.document_processing.models import ProcessingError, ProcessingStatus
 from app.document_processing.router import process_document
 from app.storage.models import JobStatus, ProcessingStage, SafeError, utc_now
-from app.storage.temporary import TemporaryDocumentRepository
+from app.storage.repository import DocumentRepository
 from app.validation.pipeline import validate_documents
 from app.config import gemini_api_key
 
@@ -24,7 +24,7 @@ def _failed_extraction(record, code: str, message: str) -> InvoiceExtractionResu
     )
 
 
-def process_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
+def process_job(repository: DocumentRepository, job_id: UUID) -> None:
     """Process each document independently, then validate the complete batch."""
     job = repository.get_job(job_id)
     job.status = JobStatus.PROCESSING
@@ -114,8 +114,10 @@ def process_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
         validations = {}
 
     records = []
+    expected_revisions = {}
     for document_id in job.document_ids:
         record = repository.get_document(document_id)
+        expected_revisions[document_id] = record.result_revision
         extraction = extractions[document_id]
         if job.is_reprocessing:
             record.original_extraction = extraction.model_copy(deep=True)
@@ -159,26 +161,32 @@ def process_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
                 continue
             revised = validations.get(sibling.document_id)
             if revised is not None and revised != sibling.validation_result:
+                expected_revisions[sibling.document_id] = sibling.result_revision
                 sibling.validation_result = revised
                 sibling.validation_status = revised.status
                 sibling.result_revision += 1
                 records.append(sibling)
             elif not validations and sibling.validation_result is not None:
+                expected_revisions[sibling.document_id] = sibling.result_revision
                 sibling.validation_result = None
                 sibling.validation_status = None
                 sibling.result_revision += 1
                 records.append(sibling)
-    if job.is_reprocessing:
+    if hasattr(repository, "publish_correction"):
+        repository.update_batch(records, job, processed_updates if job.is_reprocessing else None,
+                                expected_revisions=expected_revisions)
+    elif job.is_reprocessing:
         repository.update_batch(records, job, processed_updates)
     else:
         repository.update_batch(records, job)
 
 
-def fail_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
+def fail_job(repository: DocumentRepository, job_id: UUID) -> None:
     """Finalize any still-active records after an unexpected worker failure."""
     job = repository.get_job(job_id)
     if job.is_reprocessing:
         records = repository.get_batch_documents(job.batch_id)
+        expected_revisions = {record.document_id: record.result_revision for record in records}
         target = next(record for record in records if record.document_id in job.document_ids)
         failed = _failed_extraction(target, "JOB_FAILED", "Processing job failed unexpectedly.")
         target.original_extraction = failed.model_copy(deep=True)
@@ -201,11 +209,16 @@ def fail_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
             record.validation_status = validation.status if validation else None
         job.status = JobStatus.FAILED
         job.completed_at = utc_now()
-        repository.update_batch(records, job)
+        if hasattr(repository, "publish_correction"):
+            repository.update_batch(records, job, expected_revisions=expected_revisions)
+        else:
+            repository.update_batch(records, job)
         return
     records = []
+    expected_revisions = {}
     for document_id in job.document_ids:
         record = repository.get_document(document_id)
+        expected_revisions[document_id] = record.result_revision
         if record.status in (JobStatus.QUEUED, JobStatus.PROCESSING):
             usable = record.current_extraction and record.current_extraction.invoices
             record.status = JobStatus.PARTIAL_SUCCESS if usable else JobStatus.FAILED
@@ -215,4 +228,7 @@ def fail_job(repository: TemporaryDocumentRepository, job_id: UUID) -> None:
         records.append(record)
     job.status = JobStatus.FAILED if all(r.status == JobStatus.FAILED for r in records) else JobStatus.PARTIAL_SUCCESS
     job.completed_at = utc_now()
-    repository.update_batch(records, job)
+    if hasattr(repository, "publish_correction"):
+        repository.update_batch(records, job, expected_revisions=expected_revisions)
+    else:
+        repository.update_batch(records, job)

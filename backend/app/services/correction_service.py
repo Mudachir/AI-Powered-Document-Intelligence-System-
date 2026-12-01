@@ -24,6 +24,7 @@ def correct_document(repo: TemporaryDocumentRepository, document_id: UUID,
         raise OperationError(409, "BATCH_BUSY", "Another batch operation is in progress.") from None
     try:
         batch = repo.get_batch_documents(target.batch_id)
+        expected_revisions = {record.document_id: record.result_revision for record in batch}
         target = next(record for record in batch if record.document_id == document_id)
         if any(record.status in (JobStatus.QUEUED, JobStatus.PROCESSING) for record in batch):
             raise OperationError(409, "BATCH_BUSY", "Another batch operation is in progress.")
@@ -56,15 +57,18 @@ def correct_document(repo: TemporaryDocumentRepository, document_id: UUID,
                     changes[f"line_items.{update.line_item_index}.{field}"] = {"previous": previous, "new": value}
                     if value is not None:
                         item.issues = [issue for issue in item.issues if issue.field_name != field]
-        if not changes:
+        if not changes and not request.approve:
             raise HTTPException(422)
+        if request.approve and not hasattr(repo, "publish_correction"):
+            raise OperationError(409, "APPROVAL_UNAVAILABLE", "Approval requires persistent storage.")
         target.current_extraction = extraction
         target.result_revision += 1
-        target.correction_history.append(CorrectionRecord(
-            revision=target.result_revision, invoice_index=request.invoice_index,
-            line_item_indexes=[item.line_item_index for item in request.line_item_updates],
-            reason=request.reason.strip(), changes=jsonable_encoder(changes, custom_encoder={Decimal: str}),
-        ))
+        if changes:
+            target.correction_history.append(CorrectionRecord(
+                revision=target.result_revision, invoice_index=request.invoice_index,
+                line_item_indexes=[item.line_item_index for item in request.line_item_updates],
+                reason=request.reason.strip(), changes=jsonable_encoder(changes, custom_encoder={Decimal: str}),
+            ))
         results = validate_documents([record.current_extraction for record in batch if record.current_extraction is not None])
         by_id = {UUID(result.document_id): result for result in results.documents}
         affected = [target.document_id]
@@ -77,7 +81,14 @@ def correct_document(repo: TemporaryDocumentRepository, document_id: UUID,
                 affected.append(record.document_id)
             record.validation_result = validation
             record.validation_status = validation.status
-        repo.publish_documents(batch)
+        if hasattr(repo, "publish_correction"):
+            if request.approve:
+                affected = repo.publish_correction(batch, expected_revisions,
+                    approval=(document_id, request.invoice_index, request.reason.strip(), target.result_revision))
+            else:
+                affected = repo.publish_correction(batch, expected_revisions)
+        else:
+            repo.publish_documents(batch)
         return CorrectionResponse(
             document_id=target.document_id, revision=target.result_revision,
             status=target.status, validation_status=target.validation_status,

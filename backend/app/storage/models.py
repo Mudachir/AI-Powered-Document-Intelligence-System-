@@ -58,6 +58,17 @@ class CorrectionRecord(OutputModel):
         return value.astimezone(UTC)
 
 
+class InvoiceApprovalRecord(OutputModel):
+    """One approval or invalidation event for an invoice."""
+
+    invoice_index: int = Field(ge=0)
+    revision: int = Field(ge=1)
+    reviewed_revision: int = Field(ge=1)
+    approved: bool
+    changed_at: AwareDatetime
+    reason: str
+
+
 class DocumentRecord(OutputModel):
     """Document metadata and results held in process-local storage."""
 
@@ -81,6 +92,7 @@ class DocumentRecord(OutputModel):
     validation_status: ValidationStatus | None = None
     result_revision: int = Field(default=0, ge=0)
     correction_history: list[CorrectionRecord] = Field(default_factory=list)
+    approval_history: list[InvoiceApprovalRecord] = Field(default_factory=list)
     header_sheets: list[str] = Field(default_factory=list)
     attempt_history: list[dict[str, Any]] = Field(default_factory=list)
 

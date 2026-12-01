@@ -22,6 +22,20 @@ async function seed() {
 function mount() { const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } }); return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/documents']}><App /></MemoryRouter></QueryClientProvider>) }
 
 describe('document search', () => {
+  it('submits semantic queries through the existing search endpoint', async () => {
+    const requests: string[] = []
+    server.use(http.get(`${API_BASE_URL}/documents/search`, ({ request }) => {
+      const params = new URL(request.url).searchParams
+      requests.push(`${params.get('mode')}:${params.get('q')}`)
+      return HttpResponse.json({ total: 0, limit: 20, offset: 0, documents: [] })
+    }))
+    const user = userEvent.setup(); mount()
+    await screen.findByText('No documents are currently available.')
+    await user.selectOptions(screen.getByLabelText('Search mode'), 'semantic')
+    expect(screen.getByText('Enter a query to search by meaning.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Semantic search'), 'unpaid invoices{Enter}')
+    await waitFor(() => expect(requests).toContain('semantic:unpaid invoices'))
+  })
   it('lists documents and searches invoice and supplier content with filters', async () => {
     await seed(); const user = userEvent.setup(); mount()
     expect(await screen.findByText('2 matching documents')).toBeInTheDocument()

@@ -49,9 +49,12 @@ async def reprocess_document(repo, queue, document_id: UUID) -> ReprocessRespons
             updated.current_stage = None
             updated.error = None
             job = ProcessingJob(batch_id=original.batch_id, document_ids=[document_id], is_reprocessing=True)
-            repo.create_job(job)
             try:
-                repo.update_document(updated)
+                if hasattr(repo, "admit_reprocessing"):
+                    repo.admit_reprocessing(job, updated)
+                else:
+                    repo.create_job(job)
+                    repo.update_document(updated)
                 queue.schedule(job.job_id)
             except (asyncio.QueueFull, RuntimeError, ValueError):
                 repo.restore_document(original)

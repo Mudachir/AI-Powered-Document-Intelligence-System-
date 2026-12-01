@@ -1,7 +1,10 @@
-"""FastAPI foundation with lifespan-scoped temporary storage."""
+"""FastAPI application with lifespan-scoped repository and worker."""
 
 from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
+from pathlib import Path
+import os
+import asyncio
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -11,8 +14,10 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.api.router import router
 from app.config import APIConfig
 from app.storage.temporary import TemporaryDocumentRepository
+from app.database.repository import PostgreSQLDocumentRepository
 from app.services.job_queue import JobQueue
 from app.api.errors import OperationError
+from app.services.search_indexing import SemanticIndexScheduler
 
 
 class UploadBodyLimit:
@@ -41,23 +46,43 @@ class UploadBodyLimit:
 
 
 def create_app(config: APIConfig | None = None) -> FastAPI:
-    """Create an isolated application; startup creates private temporary storage."""
+    """Use PostgreSQL normally; an explicit temporary directory isolates tests."""
     settings = config if config is not None else APIConfig()
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
-        repository = TemporaryDocumentRepository(settings.temporary_storage_directory)
+        if settings.temporary_storage_directory is not None:
+            repository = TemporaryDocumentRepository(settings.temporary_storage_directory)
+            recovered = []
+        else:
+            directory = Path(os.environ.get("DOCUMENT_STORAGE_DIR", str(Path(__file__).resolve().parents[2] / "uploads" / "documents")))
+            repository = PostgreSQLDocumentRepository(os.environ.get("DATABASE_URL"), directory)
+            try:
+                recovered = repository.recover_jobs()
+            except Exception:
+                repository.close()
+                raise
         application.state.repository = repository
+        indexer = SemanticIndexScheduler(repository)
+        application.state.semantic_indexer = indexer
         queue = JobQueue(repository, settings.max_queued_batch_jobs,
-                         settings.max_concurrent_processing_workers)
+                         settings.max_concurrent_processing_workers, indexer)
         application.state.job_queue = queue
         try:
+            indexer.request()
+            for job in recovered:
+                if job.is_reprocessing and not repository.begin_batch_operation(job.batch_id):
+                    raise RuntimeError("Could not resume reprocessing batch.")
+                await queue.queue.put(job.job_id)
+                queue.scheduled.add(job.job_id)
             yield
         finally:
             await queue.close()
+            await asyncio.to_thread(indexer.close)
             repository.close()
             del application.state.job_queue
             del application.state.repository
+            del application.state.semantic_indexer
 
     application = FastAPI(
         title="AI-Powered Document Intelligence System",
