@@ -18,31 +18,14 @@ function fixture(id: string, batch: string): DocumentResultsResponse {
   return { document_id: id, batch_id: batch, filename: 'invoice.pdf', status: 'completed', validation_status: 'valid', revision: 1, original_extraction: structuredClone(extraction), extraction, validation: null, corrections: [] }
 }
 describe('corrections', () => {
-  it('submits an individual approval and shows the confirmed status', async () => {
+  it('does not show approval controls or status for an approved invoice', () => {
     const data = fixture('doc', 'batch')
-    data.validation = { document_id: 'doc', filename: 'invoice.pdf', file_type: 'pdf', extraction_status: 'success', invoices: data.extraction!.invoices.map((item, index) => ({ invoice_index: index, invoice: item, issues: [], status: 'valid', requires_manual_review: false, issue_count: 0 })), issues: [], metrics: data.extraction!.metrics, warnings: [], errors: [], invoice_count: 2, status: 'valid', requires_manual_review: false, issue_count: 0 }
-    let submitted: unknown
-    server.use(http.patch(`${API_BASE_URL}/documents/doc/corrections`, async ({ request }) => {
-      submitted = await request.json()
-      data.revision = 2
-      data.approvals = [{ invoice_index: 0, revision: 2, reviewed_revision: 2, approved: true, changed_at: '2026-01-01T00:00:00Z', reason: 'Reviewed' }]
-      return HttpResponse.json({ document_id: 'doc', revision: 2, status: 'completed', validation_status: 'valid', correction_count: 0, validation_issue_count: 0, affected_document_ids: ['doc'] })
-    }), http.get(`${API_BASE_URL}/documents/doc/results`, () => HttpResponse.json(data)))
+    data.approvals = [{ invoice_index: 0, revision: 2, reviewed_revision: 2, approved: true, changed_at: '2026-01-01T00:00:00Z', reason: 'Reviewed' }]
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
-    const user = userEvent.setup()
     render(<QueryClientProvider client={client}><ReviewDrawer result={data} invoiceIndex={0} close={() => {}} /></QueryClientProvider>)
-    expect(screen.getByRole('button', { name: 'Approve invoice' })).toBeDisabled()
-    await user.type(screen.getByLabelText('Correction reason'), 'Reviewed')
-    await user.click(screen.getByRole('button', { name: 'Approve invoice' }))
-    expect(await screen.findByText('Invoice approval: Approved')).toBeInTheDocument()
-    expect(submitted).toEqual({ revision: 1, invoice_index: 0, reason: 'Reviewed', approve: true })
-  })
-  it('blocks approval when validation is unavailable', async () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
-    const user = userEvent.setup()
-    render(<QueryClientProvider client={client}><ReviewDrawer result={fixture('doc', 'batch')} invoiceIndex={0} close={() => {}} /></QueryClientProvider>)
-    await user.type(screen.getByLabelText('Correction reason'), 'Reviewed')
-    expect(screen.getByRole('button', { name: 'Approve invoice' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Approve invoice' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/invoice approval/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save & Revalidate' })).toBeDisabled()
   })
   it('creates only changed fields with exact decimal strings and explicit null', () => {
     const draft = makeDraft(invoice); draft.fields.total = '110.000000000000001'; draft.fields.customer_name = 'Client'; draft.fields.supplier_name = null; draft.lines[0].quantity = '2.50'
@@ -78,7 +61,7 @@ describe('corrections', () => {
     expect(await within(drawer).findByText('Correction saved and validation refreshed.')).toBeInTheDocument()
     expect(within(drawer).getByText(/Original: 110.00/)).toBeInTheDocument()
     expect(within(drawer).getAllByText(/Revision 2/)).toHaveLength(2)
-    expect(screen.getByLabelText('Document summary')).toHaveTextContent('Approved—')
+    expect(screen.getByLabelText('Document summary')).not.toHaveTextContent('Approved')
     await user.click(within(drawer).getByRole('button', { name: 'Cancel' }))
     await user.click(screen.getByRole('link', { name: 'Search Documents' }))
     await user.type(screen.getByLabelText('Keyword search'), 'Corrected Supplier{Enter}')
