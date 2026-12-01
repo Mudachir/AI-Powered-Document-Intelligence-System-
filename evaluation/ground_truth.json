@@ -1,0 +1,1260 @@
+{
+  "schema_version": "1.0",
+  "description": "Synthetic, document-content-derived labels; not model predictions.",
+  "notes": [
+    "Valid means readable format, not necessarily financially valid.",
+    "Validation codes are expected for an individual document unless a comparison group is specified.",
+    "Null fields are absent from the document; decimal and quantity values are strings.",
+    "The two duplicate_pair files should also report DUPLICATE_INVOICE when validated together.",
+    "Upload 202 means admitted; invalid accepted files should subsequently fail document processing.",
+    "Image and ambiguous fixture labels flagged for manual review have not been independently checked by a person.",
+    "A rejected upload does not create a document: extraction, validation status and results endpoint are not applicable.",
+    "Successful document processing does not guarantee a successful Gemini extraction; external failures are separate from source-derived labels."
+  ],
+  "comparison_groups": [
+    {
+      "id": "duplicate_pair",
+      "files": [
+        "documents/valid/digital_01.pdf",
+        "documents/valid/digital_02.pdf"
+      ],
+      "expected_issue_codes": [
+        "DUPLICATE_INVOICE"
+      ],
+      "scope": "validate together"
+    },
+    {
+      "id": "cross_format_discrepancy",
+      "files": [
+        "documents/valid/digital_03.pdf",
+        "documents/valid/workbook_02.xlsx"
+      ],
+      "expected_issue_codes": [
+        "DUPLICATE_INVOICE",
+        "CROSS_DOCUMENT_MISMATCH"
+      ],
+      "scope": "validate together",
+      "notes": "Digital total is 120.00; spreadsheet total is 110.00."
+    }
+  ],
+  "samples": [
+    {
+      "id": "fixture_native",
+      "file": "documents/valid/fixture_native.pdf",
+      "origin": "existing_test_fixture_generator",
+      "source": "backend/tests/test_live_processing_failure.py::invoice_pdf",
+      "format": "digital_pdf",
+      "sha256": "8249e362f989de7607bb64e1813384b3f06a3ff7d6b9341e9bba624277b0dcf4",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "TEST-001",
+            "invoice_date": null,
+            "supplier_name": "Example",
+            "customer_name": null,
+            "subtotal": null,
+            "tax": null,
+            "total": "100.00",
+            "currency": "USD",
+            "line_items": []
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "requires_review",
+        "issue_codes": [
+          "MISSING_FIELD",
+          "CALCULATION_UNVERIFIABLE"
+        ],
+        "scope": "individual_document"
+      },
+      "comparison_group": null,
+      "manual_verification_required": true,
+      "verification_notes": "Ambiguous abbreviated fixture: manually confirm whether Example is the supplier and TEST-001 is the invoice number.",
+      "expected_source_references": [
+        {
+          "page_numbers": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "digital_01",
+      "file": "documents/valid/digital_01.pdf",
+      "origin": "synthetic_generated",
+      "source": "generated from labeled values",
+      "format": "digital_pdf",
+      "sha256": "b8a25aaa8d6c4a0328eab3b265aaa1019e23dea5b1703c7c26639e95b5942877",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "DUP-100",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Shared Supplier",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "valid",
+        "issue_codes": [],
+        "scope": "individual_document"
+      },
+      "comparison_group": "duplicate_pair",
+      "manual_verification_required": false,
+      "verification_notes": null,
+      "expected_source_references": [
+        {
+          "page_numbers": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "digital_02",
+      "file": "documents/valid/digital_02.pdf",
+      "origin": "synthetic_generated",
+      "source": "generated from labeled values",
+      "format": "digital_pdf",
+      "sha256": "5f33be25057b0fbba95005a578d8564f2fbe51872f966f67699cc18698761d28",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "DUP-100",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Shared Supplier",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "valid",
+        "issue_codes": [],
+        "scope": "individual_document"
+      },
+      "comparison_group": "duplicate_pair",
+      "manual_verification_required": false,
+      "verification_notes": null,
+      "expected_source_references": [
+        {
+          "page_numbers": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "digital_03",
+      "file": "documents/valid/digital_03.pdf",
+      "origin": "synthetic_generated",
+      "source": "generated from labeled values",
+      "format": "digital_pdf",
+      "sha256": "74635b8e0605538e072f4118b9927410eca2148851520f802d6fc4591621ca4d",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "DIG-003",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Digital Supplier 3",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "120.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "requires_review",
+        "issue_codes": [
+          "TOTAL_MISMATCH"
+        ],
+        "scope": "individual_document"
+      },
+      "comparison_group": "cross_format_discrepancy",
+      "manual_verification_required": false,
+      "verification_notes": null,
+      "expected_source_references": [
+        {
+          "page_numbers": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "digital_04",
+      "file": "documents/valid/digital_04.pdf",
+      "origin": "synthetic_generated",
+      "source": "generated from labeled values",
+      "format": "digital_pdf",
+      "sha256": "2f39b582dddf5534149ff76870b1c6998e9aafc09a4e36cab8b4a6bdf897895a",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 2,
+        "invoices": [
+          {
+            "invoice_number": "DIG-004",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Digital Supplier 4",
+            "customer_name": null,
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00"
+              }
+            ]
+          },
+          {
+            "invoice_number": "MULTI-002",
+            "invoice_date": "2026-10-16",
+            "supplier_name": "Second Page Supplier",
+            "customer_name": "Harbor Retail",
+            "subtotal": "200.00",
+            "tax": "20.00",
+            "total": "220.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Equipment rental",
+                "quantity": "2",
+                "unit_price": "100.00",
+                "amount": "200.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "requires_review",
+        "issue_codes": [
+          "MISSING_FIELD"
+        ],
+        "scope": "individual_document"
+      },
+      "comparison_group": null,
+      "manual_verification_required": false,
+      "verification_notes": null,
+      "expected_source_references": [
+        {
+          "page_numbers": [
+            1
+          ]
+        },
+        {
+          "page_numbers": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fixture_scanned",
+      "file": "documents/valid/fixture_scanned.pdf",
+      "origin": "existing_test_fixture_generator",
+      "source": "backend/tests/test_pdf_processor.py::create_scanned_test_pdf",
+      "format": "scanned_pdf",
+      "sha256": "e9771bf9db1106fc53c4ca6f28f1341a6c3eeeef82676b17c5b17affbb9e5507",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "INV-001",
+            "invoice_date": null,
+            "supplier_name": null,
+            "customer_name": null,
+            "subtotal": null,
+            "tax": null,
+            "total": "1250.00",
+            "currency": null,
+            "line_items": []
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "requires_review",
+        "issue_codes": [
+          "MISSING_FIELD",
+          "CALCULATION_UNVERIFIABLE"
+        ],
+        "scope": "individual_document"
+      },
+      "comparison_group": null,
+      "manual_verification_required": true,
+      "verification_notes": "OCR readability and abbreviated invoice labeling require manual confirmation.",
+      "expected_source_references": [
+        {
+          "page_numbers": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scanned_01",
+      "file": "documents/valid/scanned_01.pdf",
+      "origin": "synthetic_generated",
+      "source": "generated from labeled values",
+      "format": "scanned_pdf",
+      "sha256": "5786e829a60bee32f0f0d7756724c0764decc6692dab5224a390cca13ae26b45",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "SCN-001",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Scan Supplier 1",
+            "customer_name": "Harbor Retail",
+            "subtotal": "90.00",
+            "tax": "9.00",
+            "total": "99.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "90.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "requires_review",
+        "issue_codes": [
+          "LINE_ITEM_MISMATCH"
+        ],
+        "scope": "individual_document"
+      },
+      "comparison_group": null,
+      "manual_verification_required": true,
+      "verification_notes": "Image-only PDF: verify visual readability and OCR transcription manually.",
+      "expected_source_references": [
+        {
+          "page_numbers": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scanned_02",
+      "file": "documents/valid/scanned_02.pdf",
+      "origin": "synthetic_generated",
+      "source": "generated from labeled values",
+      "format": "scanned_pdf",
+      "sha256": "56d96c38cddbed5f10f10f60632d33bd9d2e3ac43fefa4833f30dfc04f320321",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "SCN-002",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Scan Supplier 2",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "valid",
+        "issue_codes": [],
+        "scope": "individual_document"
+      },
+      "comparison_group": null,
+      "manual_verification_required": true,
+      "verification_notes": "Image-only PDF: verify visual readability and OCR transcription manually.",
+      "expected_source_references": [
+        {
+          "page_numbers": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scanned_03",
+      "file": "documents/valid/scanned_03.pdf",
+      "origin": "synthetic_generated",
+      "source": "generated from labeled values",
+      "format": "scanned_pdf",
+      "sha256": "b89f4411802fe341669d6665760e2181da997abaf3b7eef887a18a95d3cfb983",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "SCN-003",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Scan Supplier 3",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "valid",
+        "issue_codes": [],
+        "scope": "individual_document"
+      },
+      "comparison_group": null,
+      "manual_verification_required": true,
+      "verification_notes": "Image-only PDF: verify visual readability and OCR transcription manually.",
+      "expected_source_references": [
+        {
+          "page_numbers": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "image_01",
+      "file": "documents/valid/image_01.png",
+      "origin": "synthetic_generated",
+      "source": "generated from labeled values",
+      "format": "png",
+      "sha256": "b06b47a92312d8d0fb1f6617f200fea9e327e7f6918db47de4b771b2d6dded45",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "IMG-001",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Image Supplier 1",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "valid",
+        "issue_codes": [],
+        "scope": "individual_document"
+      },
+      "comparison_group": null,
+      "manual_verification_required": true,
+      "verification_notes": "Verify visual readability and OCR transcription manually.",
+      "expected_source_references": [
+        {
+          "page_numbers": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "image_02",
+      "file": "documents/valid/image_02.png",
+      "origin": "synthetic_generated",
+      "source": "generated from labeled values",
+      "format": "png",
+      "sha256": "fd62ba7e654156c41283ff75b13a066b3c911bca65543c5c1c8ce5af0d6aa158",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "IMG-002",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Image Supplier 2",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "valid",
+        "issue_codes": [],
+        "scope": "individual_document"
+      },
+      "comparison_group": null,
+      "manual_verification_required": true,
+      "verification_notes": "Verify visual readability and OCR transcription manually.",
+      "expected_source_references": [
+        {
+          "page_numbers": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "image_03",
+      "file": "documents/valid/image_03.jpg",
+      "origin": "synthetic_generated",
+      "source": "generated from labeled values",
+      "format": "jpeg",
+      "sha256": "de3e265d7c252a06fe76d996f67dcd93be4e0eaeb4c149fc38aa30e66eacb097",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "IMG-003",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Image Supplier 3",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "valid",
+        "issue_codes": [],
+        "scope": "individual_document"
+      },
+      "comparison_group": null,
+      "manual_verification_required": true,
+      "verification_notes": "Verify visual readability and OCR transcription manually.",
+      "expected_source_references": [
+        {
+          "page_numbers": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "image_04",
+      "file": "documents/valid/image_04.tiff",
+      "origin": "synthetic_generated",
+      "source": "generated from labeled values",
+      "format": "tiff",
+      "sha256": "2295bcaae23f079a751c9960a1dcbf88ee8bf84e1fb57ee7caacb53d512eaf93",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "IMG-004",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Image Supplier 4",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "valid",
+        "issue_codes": [],
+        "scope": "individual_document"
+      },
+      "comparison_group": null,
+      "manual_verification_required": true,
+      "verification_notes": "Verify visual readability and OCR transcription manually.",
+      "expected_source_references": [
+        {
+          "page_numbers": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fixture_multisheet",
+      "file": "documents/valid/fixture_multisheet.xlsx",
+      "origin": "existing_test_fixture_generator",
+      "source": "backend/tests/test_excel_processor.py::create_test_xlsx",
+      "format": "xlsx",
+      "sha256": "bcf008381c145ac37986ac3e80c546fd0ae6b142886069833714016a189935e3",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "000123",
+            "invoice_date": null,
+            "supplier_name": null,
+            "customer_name": null,
+            "subtotal": null,
+            "tax": null,
+            "total": "1250.50",
+            "currency": "DKK",
+            "line_items": []
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "requires_review",
+        "issue_codes": [
+          "MISSING_FIELD",
+          "CALCULATION_UNVERIFIABLE"
+        ],
+        "scope": "individual_document"
+      },
+      "comparison_group": null,
+      "manual_verification_required": true,
+      "verification_notes": "Confirm the currency on Summary belongs to the Invoice sheet. The numeric cell value 1250.5 is labeled 1250.50 as an equivalent decimal amount.",
+      "expected_source_references": [
+        {
+          "sheet_name": "Invoice"
+        },
+        {
+          "sheet_name": "Summary"
+        }
+      ]
+    },
+    {
+      "id": "workbook_01",
+      "file": "documents/valid/workbook_01.xlsx",
+      "origin": "synthetic_generated",
+      "source": "generated from labeled values",
+      "format": "xlsx",
+      "sha256": "36e10b324ceb692d147ec561ef82f4a0c7db07f91d2451bb5a7719b71155e2aa",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "XLSX-001",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Workbook Supplier 1",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "valid",
+        "issue_codes": [],
+        "scope": "individual_document"
+      },
+      "comparison_group": null,
+      "manual_verification_required": false,
+      "verification_notes": null,
+      "expected_source_references": [
+        {
+          "sheet_name": "Invoice"
+        }
+      ]
+    },
+    {
+      "id": "workbook_02",
+      "file": "documents/valid/workbook_02.xlsx",
+      "origin": "synthetic_generated",
+      "source": "generated from labeled values",
+      "format": "xlsx",
+      "sha256": "4b8de3959524cffafbb8f21ab11678e28a96d3542730ea0bb6f1150e4b97a79e",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "DIG-003",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Digital Supplier 3",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "valid",
+        "issue_codes": [],
+        "scope": "individual_document"
+      },
+      "comparison_group": "cross_format_discrepancy",
+      "manual_verification_required": false,
+      "verification_notes": null,
+      "expected_source_references": [
+        {
+          "sheet_name": "Invoice"
+        }
+      ]
+    },
+    {
+      "id": "legacy_01",
+      "file": "documents/valid/legacy_01.xls",
+      "origin": "synthetic_generated",
+      "source": "generated from labeled values",
+      "format": "xls",
+      "sha256": "168c8833e18ded6a022598123f25d4f5647889efe78d00048a2c6c2928eda546",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "XLS-001",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "Legacy Supplier",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "valid",
+        "issue_codes": [],
+        "scope": "individual_document"
+      },
+      "comparison_group": null,
+      "manual_verification_required": false,
+      "verification_notes": null,
+      "expected_source_references": [
+        {
+          "sheet_name": "Invoice"
+        }
+      ]
+    },
+    {
+      "id": "rows_01",
+      "file": "documents/valid/rows_01.csv",
+      "origin": "synthetic_generated",
+      "source": "generated from labeled values",
+      "format": "csv",
+      "sha256": "12fc77caf45d4081f6b0db0acc9fef1b9bebd55a98bc94d919a2e038b52bbec5",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "CSV-001",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "CSV Supplier 1",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "valid",
+        "issue_codes": [],
+        "scope": "individual_document"
+      },
+      "comparison_group": null,
+      "manual_verification_required": false,
+      "verification_notes": null,
+      "expected_source_references": [
+        {
+          "sheet_name": "rows_01"
+        }
+      ]
+    },
+    {
+      "id": "rows_02",
+      "file": "documents/valid/rows_02.csv",
+      "origin": "synthetic_generated",
+      "source": "generated from labeled values",
+      "format": "csv",
+      "sha256": "259627b9155293d913cc11be1984f572e73eb7be46613bdf4cead7155070d33c",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "CSV-002",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "CSV Supplier 2",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Cloud, subscription",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "valid",
+        "issue_codes": [],
+        "scope": "individual_document"
+      },
+      "comparison_group": null,
+      "manual_verification_required": false,
+      "verification_notes": null,
+      "expected_source_references": [
+        {
+          "sheet_name": "rows_02"
+        }
+      ]
+    },
+    {
+      "id": "rows_03",
+      "file": "documents/valid/rows_03.csv",
+      "origin": "synthetic_generated",
+      "source": "generated from labeled values",
+      "format": "csv",
+      "sha256": "fe05a7d4900780fbdffb33119c0aa1df2a83025eeee69d87a1b88c4bc160cf08",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "success"
+      },
+      "expected_extraction": {
+        "invoice_count": 1,
+        "invoices": [
+          {
+            "invoice_number": "CSV-003",
+            "invoice_date": "2026-10-15",
+            "supplier_name": "CSV Supplier 3",
+            "customer_name": "Harbor Retail",
+            "subtotal": "100.00",
+            "tax": "10.00",
+            "total": "110.00",
+            "currency": "USD",
+            "line_items": [
+              {
+                "description": "Consulting service",
+                "quantity": "2",
+                "unit_price": "50.00",
+                "amount": "100.00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_validation": {
+        "status": "valid",
+        "issue_codes": [],
+        "scope": "individual_document"
+      },
+      "comparison_group": null,
+      "manual_verification_required": false,
+      "verification_notes": null,
+      "expected_source_references": [
+        {
+          "sheet_name": "rows_03"
+        }
+      ]
+    },
+    {
+      "id": "invalid_empty_pdf",
+      "file": "documents/invalid/empty.pdf",
+      "origin": "synthetic_generated",
+      "source": "deliberately invalid bytes",
+      "format": "pdf",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_upload": {
+        "http_status": 400,
+        "outcome": "rejected"
+      },
+      "expected_document_processing": {
+        "status": null,
+        "reason": "not admitted"
+      },
+      "expected_extraction": {
+        "outcome": "not_attempted",
+        "invoice_count": null,
+        "invoices": []
+      },
+      "expected_validation": {
+        "status": null,
+        "issue_codes": [],
+        "scope": "not_applicable"
+      },
+      "comparison_group": null,
+      "manual_verification_required": false,
+      "verification_notes": null,
+      "expected_results_http_status": null
+    },
+    {
+      "id": "invalid_wrong_signature_png",
+      "file": "documents/invalid/wrong_signature.png",
+      "origin": "synthetic_generated",
+      "source": "deliberately invalid bytes",
+      "format": "png",
+      "sha256": "251d058d2872544d811f0f9ba5ca78f1de9da33a0237979e1844e73f5093d1ff",
+      "expected_upload": {
+        "http_status": 415,
+        "outcome": "rejected"
+      },
+      "expected_document_processing": {
+        "status": null,
+        "reason": "not admitted"
+      },
+      "expected_extraction": {
+        "outcome": "not_attempted",
+        "invoice_count": null,
+        "invoices": []
+      },
+      "expected_validation": {
+        "status": null,
+        "issue_codes": [],
+        "scope": "not_applicable"
+      },
+      "comparison_group": null,
+      "manual_verification_required": false,
+      "verification_notes": null,
+      "expected_results_http_status": null
+    },
+    {
+      "id": "invalid_unsupported_txt",
+      "file": "documents/invalid/unsupported.txt",
+      "origin": "synthetic_generated",
+      "source": "deliberately invalid bytes",
+      "format": "txt",
+      "sha256": "77bb6be15ce7e9ee79274c198d3cccefb4a6d021edb7a76fd3cc31d4cd86178b",
+      "expected_upload": {
+        "http_status": 415,
+        "outcome": "rejected"
+      },
+      "expected_document_processing": {
+        "status": null,
+        "reason": "not admitted"
+      },
+      "expected_extraction": {
+        "outcome": "not_attempted",
+        "invoice_count": null,
+        "invoices": []
+      },
+      "expected_validation": {
+        "status": null,
+        "issue_codes": [],
+        "scope": "not_applicable"
+      },
+      "comparison_group": null,
+      "manual_verification_required": false,
+      "verification_notes": null,
+      "expected_results_http_status": null
+    },
+    {
+      "id": "invalid_corrupt_pdf",
+      "file": "documents/invalid/corrupt.pdf",
+      "origin": "synthetic_generated",
+      "source": "deliberately invalid bytes",
+      "format": "pdf",
+      "sha256": "885c3a1e7b4bde85c74ac5e539ae3af7bf3da8474d9406c809434bdda0145c33",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "failed",
+        "reason": "corrupt content"
+      },
+      "expected_extraction": {
+        "outcome": "no_usable_extraction",
+        "invoice_count": 0,
+        "invoices": []
+      },
+      "expected_validation": {
+        "status": "not_validated",
+        "issue_codes": [],
+        "scope": "no_usable_extraction"
+      },
+      "comparison_group": null,
+      "manual_verification_required": false,
+      "verification_notes": null,
+      "expected_results_http_status": 409,
+      "expected_api_processing_status": "failed"
+    },
+    {
+      "id": "invalid_corrupt_xlsx",
+      "file": "documents/invalid/corrupt.xlsx",
+      "origin": "synthetic_generated",
+      "source": "deliberately invalid bytes",
+      "format": "xlsx",
+      "sha256": "52c9368969b1fbb50ecc44a9d0c5cb87f14504a25ead797e037e8ca5d742f079",
+      "expected_upload": {
+        "http_status": 202,
+        "outcome": "accepted"
+      },
+      "expected_document_processing": {
+        "status": "failed",
+        "reason": "corrupt content"
+      },
+      "expected_extraction": {
+        "outcome": "no_usable_extraction",
+        "invoice_count": 0,
+        "invoices": []
+      },
+      "expected_validation": {
+        "status": "not_validated",
+        "issue_codes": [],
+        "scope": "no_usable_extraction"
+      },
+      "comparison_group": null,
+      "manual_verification_required": false,
+      "verification_notes": null,
+      "expected_results_http_status": 409,
+      "expected_api_processing_status": "failed"
+    }
+  ]
+}
