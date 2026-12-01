@@ -13,8 +13,9 @@ logger = logging.getLogger(__name__)
 class JobQueue:
     """Sequential jobs run in threads; shutdown waits for queued and active jobs."""
 
-    def __init__(self, repository: DocumentRepository, capacity: int, workers: int):
+    def __init__(self, repository: DocumentRepository, capacity: int, workers: int, indexer=None):
         self.repository = repository
+        self.indexer = indexer
         self.queue: asyncio.Queue[UUID | None] = asyncio.Queue(maxsize=capacity)
         self.admission_lock = asyncio.Lock()
         self.scheduled: set[UUID] = set()
@@ -46,6 +47,8 @@ class JobQueue:
                         logger.error("job_id=%s code=JOB_FINALIZATION_FAILED exception_type=%s", job_id, type(finalization_error).__name__)
             finally:
                 if job_id is not None:
+                    if self.indexer:
+                        self.indexer.request()
                     try:
                         job = self.repository.get_job(job_id)
                         if job.is_reprocessing:

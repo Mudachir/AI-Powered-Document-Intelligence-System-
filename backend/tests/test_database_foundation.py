@@ -58,6 +58,14 @@ def create_graph(factory):
         return document.id, attempt.id, snapshot.id
 
 
+def test_search_embedding_rejects_wrong_dimensions(factory):
+    _, attempt_id, _ = create_graph(factory)
+    with pytest.raises(IntegrityError):
+        with session_scope(factory) as session:
+            session.add(SearchChunk(attempt_id=attempt_id, chunk_index=0,
+                content="wrong dimensions", embedding_model="test", embedding=[1.0, 0.0]))
+
+
 def test_migration_tables_and_vector_extension(engine):
     inspector = inspect(engine)
     assert set(Base.metadata.tables).issubset(inspector.get_table_names())
@@ -170,11 +178,11 @@ def test_attempt_and_snapshot_must_belong_to_their_document(factory):
 def test_vector_round_trip_without_preselected_dimensions(factory):
     _, attempt_id, _ = create_graph(factory)
     with session_scope(factory) as session:
-        chunk = SearchChunk(id=uuid4(), attempt_id=attempt_id, chunk_index=0, content="Example", embedding_model="test-model", embedding=[1.0, 0.0, 0.5])
+        chunk = SearchChunk(id=uuid4(), attempt_id=attempt_id, chunk_index=0, content="Example", embedding_model="test-model", embedding=[1.0, 0.0, 0.5] + [0.0] * 765)
         session.add(chunk)
         chunk_id = chunk.id
     with session_scope(factory) as session:
-        assert list(session.get(SearchChunk, chunk_id).embedding) == [1.0, 0.0, 0.5]
+        assert list(session.get(SearchChunk, chunk_id).embedding) == [1.0, 0.0, 0.5] + [0.0] * 765
 
 
 def test_missing_database_url_is_rejected(monkeypatch):

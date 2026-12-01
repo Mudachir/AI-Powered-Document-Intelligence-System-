@@ -86,6 +86,7 @@ export const handlers = [
   }),
   http.get(`${API_BASE_URL}/documents/search`, ({ request }) => {
     const params = new URL(request.url).searchParams
+    if (params.get('mode') === 'semantic') return error(503, 'SEMANTIC_UNAVAILABLE', 'Semantic search is not simulated in mock mode.')
     const rawType = params.get('file_type')?.trim().toLowerCase().replace(/^\./, '')
     const type = rawType === 'jpg' ? 'jpeg' : rawType === 'tif' ? 'tiff' : rawType
     const keyword = params.get('q')?.trim().toLowerCase() ?? ''

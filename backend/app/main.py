@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
 from pathlib import Path
 import os
+import asyncio
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -16,6 +17,7 @@ from app.storage.temporary import TemporaryDocumentRepository
 from app.database.repository import PostgreSQLDocumentRepository
 from app.services.job_queue import JobQueue
 from app.api.errors import OperationError
+from app.services.search_indexing import SemanticIndexScheduler
 
 
 class UploadBodyLimit:
@@ -61,10 +63,13 @@ def create_app(config: APIConfig | None = None) -> FastAPI:
                 repository.close()
                 raise
         application.state.repository = repository
+        indexer = SemanticIndexScheduler(repository)
+        application.state.semantic_indexer = indexer
         queue = JobQueue(repository, settings.max_queued_batch_jobs,
-                         settings.max_concurrent_processing_workers)
+                         settings.max_concurrent_processing_workers, indexer)
         application.state.job_queue = queue
         try:
+            indexer.request()
             for job in recovered:
                 if job.is_reprocessing and not repository.begin_batch_operation(job.batch_id):
                     raise RuntimeError("Could not resume reprocessing batch.")
@@ -73,9 +78,11 @@ def create_app(config: APIConfig | None = None) -> FastAPI:
             yield
         finally:
             await queue.close()
+            await asyncio.to_thread(indexer.close)
             repository.close()
             del application.state.job_queue
             del application.state.repository
+            del application.state.semantic_indexer
 
     application = FastAPI(
         title="AI-Powered Document Intelligence System",

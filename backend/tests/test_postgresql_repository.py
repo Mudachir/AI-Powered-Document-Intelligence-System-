@@ -124,7 +124,7 @@ def test_semantic_chunks_are_persisted_and_failure_preserves_prior_rows(reposito
         pages=[PageResult(page_number=1, status=ProcessingStatus.SUCCESS, text="Invoice ABC")])
     repository.store_processed(record.document_id, result)
     repository.update_batch([duplicate_result(record, "Example", "A")], job)
-    assert index_document(repository, record.document_id, embed=lambda _: [0.1] * 768) == 1
+    assert index_document(repository, record.document_id, embed=lambda _: [0.1] * 768) == 2
     with session_scope(repository.factory) as session:
         chunk = session.scalar(select(models.SearchChunk).join(models.ProcessingAttempt).where(models.ProcessingAttempt.document_id == record.document_id))
         assert chunk.content.endswith("Invoice ABC")
@@ -135,7 +135,7 @@ def test_semantic_chunks_are_persisted_and_failure_preserves_prior_rows(reposito
     with pytest.raises(RuntimeError):
         index_document(repository, record.document_id, embed=fail)
     with session_scope(repository.factory) as session:
-        assert len(session.scalars(select(models.SearchChunk).join(models.ProcessingAttempt).where(models.ProcessingAttempt.document_id == record.document_id)).all()) == 1
+        assert len(session.scalars(select(models.SearchChunk).join(models.ProcessingAttempt).where(models.ProcessingAttempt.document_id == record.document_id)).all()) == 2
 
 
 def test_restart_marks_interrupted_job_failed_and_recovers_queued(repository):
@@ -614,3 +614,210 @@ def test_search_projection_migration_backfills_existing_documents(repository, mo
     total, _ = repository.search_page(keyword="backfill-001", file_type=None, status=None,
         validation_status=None, batch_id=record.batch_id, limit=20, offset=0)
     assert total == 1
+
+
+def test_semantic_ranking_pagination_and_stale_exclusion(repository):
+    vector_a = [1.0, 0.0] + [0.0] * 766
+    vector_b = [0.0, 1.0] + [0.0] * 766
+    first, first_job = make_document(repository)
+    second, second_job = make_document(repository)
+    for record, job, number in ((first, first_job, "A"), (second, second_job, "B")):
+        processed = DocumentResult(document_id=str(record.document_id), filename=record.original_filename,
+            file_type="pdf", status=ProcessingStatus.SUCCESS, metadata=DocumentMetadata(file_size_bytes=6),
+            pages=[PageResult(page_number=1, status=ProcessingStatus.SUCCESS, text=f"Source {number}")])
+        repository.store_processed(record.document_id, processed)
+        repository.update_batch([duplicate_result(record, "Supplier", number)], job)
+    index_document(repository, first.document_id, embed=lambda _: vector_a)
+    index_document(repository, second.document_id, embed=lambda _: vector_b)
+    def query(offset=0, **filters):
+        return repository.semantic_search_page(vector=vector_a, file_type=filters.get("file_type"),
+            status=filters.get("status"), validation_status=None, batch_id=filters.get("batch_id"),
+            limit=1, offset=offset)
+    total, page = query()
+    assert total == 2 and page[0].document_id == first.document_id
+    assert query(1)[1][0].document_id == second.document_id
+    assert query(batch_id=second.batch_id)[1][0].document_id == second.document_id
+    assert query(file_type="xlsx")[0] == 0
+    assert query(status=JobStatus.COMPLETED)[0] == 2
+    with session_scope(repository.factory) as session:
+        chunks = session.scalars(select(models.SearchChunk).join(models.ProcessingAttempt).where(models.ProcessingAttempt.document_id == first.document_id)).all()
+        for chunk in chunks:
+            chunk.embedding_model = "incompatible-model"
+    assert query()[0] == 1
+    index_document(repository, first.document_id, embed=lambda _: vector_a)
+    first = repository.get_document(first.document_id)
+    correct_document(repository, first.document_id, CorrectionRequest(revision=first.result_revision,
+        invoice_index=0, fields={"invoice_number": "NEW"}, reason="Checked"))
+    assert query()[0] == 1 and query()[1][0].document_id == second.document_id
+    index_document(repository, first.document_id, embed=lambda _: vector_a)
+    assert query()[0] == 2 and query()[1][0].document_id == first.document_id
+
+
+def test_failed_index_can_be_retried_without_affecting_keyword_search(repository, monkeypatch):
+    import app.services.search_indexing as indexing
+    record, job = make_document(repository)
+    processed = DocumentResult(document_id=str(record.document_id), filename=record.original_filename,
+        file_type="pdf", status=ProcessingStatus.SUCCESS, metadata=DocumentMetadata(file_size_bytes=6),
+        pages=[PageResult(page_number=1, status=ProcessingStatus.SUCCESS, text="Retryable document")])
+    repository.store_processed(record.document_id, processed)
+    repository.update_batch([duplicate_result(record, "Example", "RETRY-INDEX")], job)
+    def fail(_):
+        raise RuntimeError("provider unavailable")
+    monkeypatch.setattr(indexing, "embed_text", fail)
+    indexing.index_pending(repository)
+    assert search_documents(repository, q="RETRY-INDEX", file_type=None, status=None,
+        validation_status=None, batch_id=record.batch_id, limit=20, offset=0, max_limit=100).total == 1
+    monkeypatch.setattr(indexing, "embed_text", lambda _: [1.0] + [0.0] * 767)
+    indexing.index_pending(repository)
+    total, documents = repository.semantic_search_page(vector=[1.0] + [0.0] * 767,
+        file_type=None, status=None, validation_status=None, batch_id=record.batch_id, limit=20, offset=0)
+    assert total == 1 and documents[0].document_id == record.document_id
+
+
+def test_automatic_indexing_after_upload_and_correction(tmp_path, monkeypatch):
+    from threading import Lock
+    import app.services.search_indexing as indexing
+    from app.services.processing_service import process_job
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("TEST_DATABASE_URL is not configured")
+    if not (make_url(url).database or "").startswith("docintel_test_"):
+        pytest.fail("A separately created docintel_test_* database is required")
+    monkeypatch.setenv("DATABASE_URL", url)
+    monkeypatch.setenv("DOCUMENT_STORAGE_DIR", str(tmp_path))
+    monkeypatch.setenv("SEMANTIC_INDEXING_ENABLED", "true")
+    target = []
+    release = Event()
+    indexed = Event()
+    counter = []
+    counter_lock = Lock()
+    original = indexing.index_document
+    def run(repo, job_id):
+        assert release.wait(15)
+        process_job(repo, job_id)
+    def index(repo, document_id):
+        value = original(repo, document_id)
+        if target and str(document_id) == target[0]:
+            with counter_lock:
+                counter.append(value)
+            indexed.set()
+        return value
+    monkeypatch.setattr("app.services.job_queue.process_job", run)
+    monkeypatch.setattr(indexing, "index_document", index)
+    monkeypatch.setattr(indexing, "embed_text", lambda _: [1.0] + [0.0] * 767)
+    monkeypatch.setattr("app.services.processing_service.initialize_gemini_client", lambda **kwargs: object())
+    monkeypatch.setattr("app.services.processing_service.process_document", lambda filename, content, document_id: DocumentResult(document_id=document_id, filename=filename, file_type="pdf", status=ProcessingStatus.SUCCESS, metadata=DocumentMetadata(file_size_bytes=len(content)), pages=[PageResult(page_number=1, status=ProcessingStatus.SUCCESS, text="Source invoice")]))
+    monkeypatch.setattr("app.services.processing_service.extract_document", lambda result, client, **kwargs: InvoiceExtractionResult(document_id=result.document_id, filename=result.filename, file_type="pdf", status=ProcessingStatus.SUCCESS, invoices=[InvoiceData(invoice_number="AUTO", supplier_name="Example")]))
+    with TestClient(create_app()) as client:
+        upload = client.post("/api/documents/upload", files={"files": ("auto.pdf", b"%PDF-test")})
+        assert upload.status_code == 202
+        target.append(upload.json()["documents"][0]["document_id"])
+        release.set()
+        assert indexed.wait(20)
+        indexed.clear()
+        doc = client.get(f"/api/documents/{target[0]}/results").json()
+        response = client.patch(f"/api/documents/{target[0]}/corrections", json={"revision": doc["revision"], "invoice_index": 0, "fields": {"invoice_number": "UPDATED"}, "reason": "Checked"})
+        assert response.status_code == 200
+        assert indexed.wait(20)
+        with counter_lock:
+            assert len(counter) >= 2
+        with session_scope(client.app.state.repository.factory) as session:
+            chunks = session.scalars(select(models.SearchChunk).join(models.ProcessingAttempt).where(models.ProcessingAttempt.document_id == UUID(target[0]))).all()
+            assert any("UPDATED" in chunk.content for chunk in chunks)
+            assert all(chunk.embedding_version == f"revision:{response.json()['revision']}" for chunk in chunks)
+
+
+def test_semantic_query_embedding_failure_is_sanitized(repository, monkeypatch):
+    from app.api.errors import OperationError
+    from app.services.search_embeddings import EmbeddingUnavailable
+    monkeypatch.setattr("app.services.search_embeddings.embed_text", lambda *a, **k: (_ for _ in ()).throw(EmbeddingUnavailable("private")))
+    with pytest.raises(OperationError) as error:
+        search_documents(repository, q="meaning", file_type=None, status=None,
+            validation_status=None, batch_id=None, limit=20, offset=0, max_limit=100, mode="semantic")
+    assert error.value.status_code == 503
+    assert "private" not in error.value.safe_message
+
+
+def test_http_semantic_search_and_error_envelope(tmp_path, monkeypatch):
+    from app.services.search_embeddings import EmbeddingUnavailable
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("TEST_DATABASE_URL is not configured")
+    if not (make_url(url).database or "").startswith("docintel_test_"):
+        pytest.fail("A separately created docintel_test_* database is required")
+    monkeypatch.setenv("DATABASE_URL", url)
+    monkeypatch.setenv("DOCUMENT_STORAGE_DIR", str(tmp_path))
+    vector = [1.0] + [0.0] * 767
+    monkeypatch.setattr("app.services.search_embeddings.embed_text", lambda *a, **k: vector)
+    with TestClient(create_app()) as client:
+        repository = client.app.state.repository
+        record, job = make_document(repository)
+        processed = DocumentResult(document_id=str(record.document_id), filename=record.original_filename,
+            file_type="pdf", status=ProcessingStatus.SUCCESS, metadata=DocumentMetadata(file_size_bytes=6),
+            pages=[PageResult(page_number=1, status=ProcessingStatus.SUCCESS, text="Semantic result")])
+        repository.store_processed(record.document_id, processed)
+        repository.update_batch([duplicate_result(record, "Example", "HTTP-SEMANTIC")], job)
+        index_document(repository, record.document_id, embed=lambda _: vector)
+        response = client.get("/api/documents/search", params={"mode": "semantic", "q": "meaning", "batch_id": str(record.batch_id)})
+        assert response.status_code == 200
+        assert response.json()["total"] == 1
+        assert response.json()["documents"][0]["document_id"] == str(record.document_id)
+        assert client.get("/api/documents/search", params={"mode": "semantic"}).status_code == 422
+        assert client.get("/api/documents/search", params={"mode": "invalid"}).status_code == 422
+        def fail(*args, **kwargs):
+            raise EmbeddingUnavailable("secret")
+        monkeypatch.setattr("app.services.search_embeddings.embed_text", fail)
+        error = client.get("/api/documents/search", params={"mode": "semantic", "q": "meaning"})
+        assert error.status_code == 503 and "secret" not in error.text
+
+
+def test_automatic_indexing_after_reprocessing(tmp_path, monkeypatch):
+    import app.services.search_indexing as indexing
+    from app.services.processing_service import process_job
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("TEST_DATABASE_URL is not configured")
+    if not (make_url(url).database or "").startswith("docintel_test_"):
+        pytest.fail("A separately created docintel_test_* database is required")
+    monkeypatch.setenv("DATABASE_URL", url)
+    monkeypatch.setenv("DOCUMENT_STORAGE_DIR", str(tmp_path))
+    monkeypatch.setenv("SEMANTIC_INDEXING_ENABLED", "true")
+    release, indexed = Event(), Event()
+    target = []
+    attempts = []
+    original = indexing.index_document
+    def run(repo, job_id):
+        assert release.wait(15)
+        process_job(repo, job_id)
+    def index(repo, document_id):
+        result = original(repo, document_id)
+        if target and str(document_id) == target[0]:
+            indexed.set()
+        return result
+    def extract(result, client, **kwargs):
+        attempts.append(1)
+        return InvoiceExtractionResult(document_id=result.document_id, filename=result.filename,
+            file_type="pdf", status=ProcessingStatus.PARTIAL_SUCCESS if len(attempts) == 1 else ProcessingStatus.SUCCESS,
+            invoices=[InvoiceData(invoice_number=f"ATTEMPT-{len(attempts)}", supplier_name="Example")])
+    monkeypatch.setattr("app.services.job_queue.process_job", run)
+    monkeypatch.setattr(indexing, "index_document", index)
+    monkeypatch.setattr(indexing, "embed_text", lambda _: [1.0] + [0.0] * 767)
+    monkeypatch.setattr("app.services.processing_service.initialize_gemini_client", lambda **kwargs: object())
+    monkeypatch.setattr("app.services.processing_service.process_document", lambda filename, content, document_id: DocumentResult(document_id=document_id, filename=filename, file_type="pdf", status=ProcessingStatus.SUCCESS, metadata=DocumentMetadata(file_size_bytes=len(content)), pages=[PageResult(page_number=1, status=ProcessingStatus.SUCCESS, text="Invoice text")]))
+    monkeypatch.setattr("app.services.processing_service.extract_document", extract)
+    with TestClient(create_app()) as client:
+        upload = client.post("/api/documents/upload", files={"files": ("retry.pdf", b"%PDF-test")})
+        assert upload.status_code == 202
+        target.append(upload.json()["documents"][0]["document_id"])
+        release.set()
+        assert indexed.wait(20)
+        indexed.clear()
+        assert client.post(f"/api/documents/{target[0]}/reprocess").status_code == 202
+        assert indexed.wait(20)
+        with session_scope(client.app.state.repository.factory) as session:
+            current = session.get(models.Document, UUID(target[0]))
+            chunks = session.scalars(select(models.SearchChunk).join(models.ProcessingAttempt).where(
+                models.ProcessingAttempt.document_id == current.id,
+                models.ProcessingAttempt.attempt_number == 2)).all()
+            assert any("ATTEMPT-2" in chunk.content for chunk in chunks)
+            assert all(chunk.embedding_version == f"revision:{current.result_revision}" for chunk in chunks)

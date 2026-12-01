@@ -1,6 +1,6 @@
 """Multipart document upload endpoint."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, File, Form, Query, Request, UploadFile
@@ -30,7 +30,9 @@ def error_responses(*codes: int) -> dict:
               responses=error_responses(404, 409, 422, 500))
 def correct(request: Request, document_id: UUID, correction: CorrectionRequest) -> CorrectionResponse:
     """Apply an explicit revision-checked invoice correction."""
-    return correct_document(request.app.state.repository, document_id, correction)
+    response = correct_document(request.app.state.repository, document_id, correction)
+    request.app.state.semantic_indexer.request()
+    return response
 
 
 @router.post("/documents/{document_id}/reprocess", response_model=ReprocessResponse, status_code=202,
@@ -41,11 +43,12 @@ async def reprocess(request: Request, document_id: UUID) -> ReprocessResponse:
 
 
 @router.get("/documents/search", response_model=SearchResponse,
-            responses=error_responses(422, 500))
+            responses=error_responses(422, 500, 503))
 def search(
     request: Request, q: str | None = None, file_type: str | None = None,
     status: JobStatus | None = None, validation_status: ValidationStatus | None = None,
     batch_id: UUID | None = None,
+    mode: Literal["keyword", "semantic"] = "keyword",
     limit: Annotated[int | None, Query(ge=1, description="Page size; defaults to 20 with a maximum of 100 unless configured otherwise.")] = None,
     offset: Annotated[int, Query(ge=0, description="Number of matching documents to skip.")] = 0,
 ) -> SearchResponse:
@@ -55,7 +58,7 @@ def search(
         request.app.state.repository, q=q, file_type=file_type, status=status,
         validation_status=validation_status, batch_id=batch_id,
         limit=limit if limit is not None else config.default_search_page_size,
-        offset=offset, max_limit=config.max_search_page_size,
+        offset=offset, max_limit=config.max_search_page_size, mode=mode,
     )
 
 

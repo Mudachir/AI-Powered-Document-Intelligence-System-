@@ -51,3 +51,15 @@ def test_chunks_preserve_page_and_sheet_sources():
     sheet_chunk = next(iter_search_chunks(table))
     assert sheet_chunk.source.sheet_name == "Accounts"
     assert (sheet_chunk.source.row_start, sheet_chunk.source.row_end) == (1, 2)
+
+
+def test_long_spreadsheet_row_is_split_without_losing_its_source():
+    text = "x" * 5000
+    table = TabularResult(document_id="doc", filename="large.xlsx", file_type="xlsx",
+        status=ProcessingStatus.SUCCESS, metadata=DocumentMetadata(file_size_bytes=1),
+        dataframes={"Large": pd.DataFrame([[text]])})
+    chunks = list(iter_search_chunks(table))
+    assert len(chunks) == 3
+    assert "".join(chunk.content for chunk in chunks).strip() == text
+    assert all(chunk.source.sheet_name == "Large" and chunk.source.row_start == 1
+               and chunk.source.row_end == 1 for chunk in chunks)

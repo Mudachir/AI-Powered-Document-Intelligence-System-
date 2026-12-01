@@ -228,7 +228,7 @@ class InvoiceApproval(IdMixin, CreatedMixin, Base):
 
 class SearchChunk(IdMixin, CreatedMixin, Base):
     __tablename__ = "search_chunks"
-    __table_args__ = (UniqueConstraint("attempt_id", "chunk_index", name="uq_attempt_chunk_index"), CheckConstraint("chunk_index >= 0", name="ck_chunk_index"))
+    __table_args__ = (UniqueConstraint("attempt_id", "chunk_index", name="uq_attempt_chunk_index"), CheckConstraint("chunk_index >= 0", name="ck_chunk_index"), CheckConstraint("embedding IS NULL OR vector_dims(embedding) = 768", name="ck_search_embedding_dimensions"))
     attempt_id: Mapped[UUID] = mapped_column(ForeignKey("processing_attempts.id", ondelete="CASCADE"), nullable=False, index=True)
     chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)

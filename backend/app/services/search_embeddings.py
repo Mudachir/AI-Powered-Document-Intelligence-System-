@@ -29,8 +29,18 @@ def iter_search_chunks(
     if isinstance(document, DocumentResult):
         yield from iter_page_chunks(document, max_pages=1, max_chars=MAX_EMBEDDING_CHARS)
     else:
-        yield from iter_tabular_chunks(document, max_chars=MAX_EMBEDDING_CHARS,
-                                       header_sheets=header_sheets)
+        for chunk in iter_tabular_chunks(document, max_chars=MAX_EMBEDDING_CHARS,
+                                         header_sheets=header_sheets):
+            if chunk.error == "Single row exceeds the character limit.":
+                source = chunk.source
+                if source.sheet_name is None or source.row_start is None or source.row_end is None:
+                    raise ValueError("Spreadsheet chunk source is incomplete.")
+                frame = document.dataframes[source.sheet_name].iloc[source.row_start - 1:source.row_end]
+                content = frame.to_csv(index=False, header=False, na_rep="", lineterminator="\n")
+                for start in range(0, len(content), MAX_EMBEDDING_CHARS):
+                    yield DocumentChunk(content[start:start + MAX_EMBEDDING_CHARS], source)
+            else:
+                yield chunk
 
 
 def embed_text(text: str, *, query: bool = False, client=None) -> list[float]:

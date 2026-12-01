@@ -68,7 +68,7 @@ def document_results(repository: DocumentRepository, document_id: UUID) -> Docum
 def search_documents(
     repository: DocumentRepository, *, q: str | None, file_type: str | None,
     status: JobStatus | None, validation_status: ValidationStatus | None,
-    batch_id: UUID | None, limit: int, offset: int, max_limit: int,
+    batch_id: UUID | None, limit: int, offset: int, max_limit: int, mode: str = "keyword",
 ) -> SearchResponse:
     """Filter immutable projections without reading files or invoking processing."""
     if limit < 1 or limit > max_limit or offset < 0:
@@ -80,6 +80,21 @@ def search_documents(
         if normalized_type is None:
             raise HTTPException(status_code=422)
     keyword = q.strip().casefold() if q else ""
+    if mode == "semantic":
+        from app.api.errors import OperationError
+        from app.services.search_embeddings import embed_text, EmbeddingUnavailable
+        if not q or not q.strip() or len(q.strip()) > 2000:
+            raise HTTPException(status_code=422)
+        if not hasattr(repository, "semantic_search_page"):
+            raise OperationError(503, "SEMANTIC_UNAVAILABLE", "Semantic search is unavailable.")
+        try:
+            vector = embed_text(q.strip(), query=True)
+        except EmbeddingUnavailable:
+            raise OperationError(503, "SEMANTIC_UNAVAILABLE", "Semantic search is unavailable.") from None
+        total, documents = repository.semantic_search_page(vector=vector, file_type=normalized_type,
+            status=status, validation_status=validation_status, batch_id=batch_id,
+            limit=limit, offset=offset)
+        return SearchResponse(total=total, limit=limit, offset=offset, documents=documents)
     if hasattr(repository, "search_page"):
         total, documents = repository.search_page(keyword=keyword, file_type=normalized_type,
             status=status, validation_status=validation_status, batch_id=batch_id,

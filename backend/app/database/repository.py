@@ -521,6 +521,46 @@ class PostgreSQLDocumentRepository:
                     attempt=record.processing_attempt, created_at=record.created_at, updated_at=record.updated_at))
             return total, documents
 
+    def semantic_search_page(self, *, vector: list[float], file_type: str | None, status,
+                             validation_status, batch_id: UUID | None, limit: int, offset: int):
+        """Rank each document by its closest current compatible chunk."""
+        from app.services.search_embeddings import EMBEDDING_MODEL
+        distance = db.SearchChunk.embedding.cosine_distance(vector)
+        filters = [db.SearchChunk.embedding.is_not(None),
+                   db.SearchChunk.embedding_model == EMBEDDING_MODEL,
+                   db.SearchChunk.embedding_version == func.concat("revision:", db.Document.result_revision),
+                   db.ProcessingAttempt.attempt_number == db.Document.processing_attempt,
+                   db.Document.status.in_(("completed", "partial_success"))]
+        if file_type is not None:
+            filters.append(db.Document.file_type == file_type)
+        if status is not None:
+            filters.append(db.Document.status == status.value)
+        if validation_status is not None:
+            filters.append(db.Document.validation_status == validation_status.value)
+        if batch_id is not None:
+            filters.append(db.Document.batch_id == batch_id)
+        ranked = (select(db.Document.id.label("document_id"), func.min(distance).label("distance"))
+            .join(db.ProcessingAttempt, db.ProcessingAttempt.document_id == db.Document.id)
+            .join(db.SearchChunk, db.SearchChunk.attempt_id == db.ProcessingAttempt.id)
+            .where(*filters).group_by(db.Document.id).subquery())
+        with session_scope(self.factory) as session:
+            session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+            total = session.scalar(select(func.count()).select_from(ranked))
+            rows = session.scalars(select(db.Document).join(ranked, ranked.c.document_id == db.Document.id)
+                .order_by(ranked.c.distance, db.Document.created_at.desc(), db.Document.id.asc())
+                .limit(limit).offset(offset)).all()
+            documents = []
+            for row in rows:
+                record = self._read_record(session, row)
+                documents.append(SearchDocument(document_id=record.document_id, batch_id=record.batch_id,
+                    filename=record.original_filename, file_type=record.file_type,
+                    file_size=record.file_size_bytes, status=record.status,
+                    validation_status=record.validation_status,
+                    invoice_count=len(record.current_extraction.invoices) if record.current_extraction else 0,
+                    validation_issue_count=record.validation_result.issue_count if record.validation_result else 0,
+                    attempt=record.processing_attempt, created_at=record.created_at, updated_at=record.updated_at))
+            return total, documents
+
     def recover_jobs(self) -> list[ProcessingJob]:
         """Hold a single-worker lease, fail interrupted jobs, and return queued jobs."""
         key = int.from_bytes(blake2b(b"docintel-worker-v1", digest_size=8).digest(), "big", signed=True)
