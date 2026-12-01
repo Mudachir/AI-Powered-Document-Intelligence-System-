@@ -9,13 +9,13 @@ DocIntel processes documents, extracts and validates invoice data, and supports 
 3. **Validation:** Check financial values, duplicates and related documents.
 4. **Backend API:** Upload, monitor, review, correct and reprocess documents.
 5. **Database and search:** Persist records in PostgreSQL and support keyword and semantic search.
-6. **Frontend:** Upload documents, monitor processing, review invoices and search results.
+6. **Frontend:** Upload multiple documents, monitor processing, review validation, correct and approve invoices, reprocess eligible documents, and use keyword or semantic search.
 
 Formal **Task 7 evaluation** against a labeled dataset is pending. See [Database architecture and ER diagram](docs/database-architecture.md) for persistence and recovery details.
 
 ## Prerequisites
 
-- Windows with Git Bash, Python 3.11.9, Node.js and npm.
+- Windows with Git Bash, Python 3.11.9, and Node.js 24.19.0 with npm 11.17.0 (the verified frontend environment).
 - Docker Desktop with Compose. The database uses PostgreSQL 16 with pgvector, listening on `127.0.0.1:55432` by default.
 - Tesseract OCR installed and available on `PATH` for images and PDF pages that require OCR.
 - A Gemini API key for live extraction and semantic embeddings. Gemini calls can incur provider charges; never place credentials in frontend variables or source control.
@@ -64,7 +64,7 @@ VITE_API_BASE_URL=/api
 VITE_API_PROXY_TARGET=http://127.0.0.1:8000
 ```
 
-Then run `npm run dev` and open the address printed by Vite. Set `VITE_ENABLE_MOCKS=true` for explicit development mocks. Mock mode does not fall back automatically after a live failure. The `/api` proxy is provided by the Vite development server; production hosting must route `/api` to FastAPI separately.
+Then run `npm run dev` and open `http://localhost:5173` or the address printed by Vite. Set `VITE_ENABLE_MOCKS=true` for explicit development mocks. Mock mode does not fall back automatically after a live failure. The `/api` proxy is provided by the Vite development server; production hosting must route `/api` to FastAPI separately.
 
 ## REST API
 
@@ -114,4 +114,4 @@ PostgreSQL integration tests require `TEST_DATABASE_URL` pointing to a separatel
 
 ## Operational limits
 
-The repository uses one application worker lease per database and an in-process background queue. Queued jobs are recovered at startup; jobs interrupted during processing are marked failed and are not automatically sent to Gemini again. Reprocessing is an explicit operation. Search uses database-side substring matching and exact pgvector cosine ranking; neither path currently has a specialized substring or approximate vector index. The application is for local development and does not provide authentication or authorization.
+The repository uses one application worker lease per database and an in-process background queue. Queued jobs are recovered at startup; jobs interrupted during processing are marked failed and are not automatically sent to Gemini again. Reprocessing is an explicit operation. Frontend batch tracking lasts only for the current browser session and is lost on reload; persisted documents remain accessible through search. Search uses database-side substring matching and exact pgvector cosine ranking; neither path currently has a specialized substring or approximate vector index. The application is for local development and does not provide authentication or authorization.
