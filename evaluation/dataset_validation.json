@@ -1,0 +1,215 @@
+{
+  "verification": "Machine checks of SHA-256, signature expectations, actual Task 1 processing, decoded source values (OCR for images), Task 3 validation of source-derived labels, and grouped comparison. No Gemini calls. Invalid upload and result status codes were also checked through FastAPI TestClient with Gemini initialization prohibited.",
+  "sample_count": 25,
+  "errors": 0,
+  "warnings": 0,
+  "samples": [
+    {
+      "file": "documents/valid/fixture_native.pdf",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/digital_01.pdf",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/digital_02.pdf",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/digital_03.pdf",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/digital_04.pdf",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/fixture_scanned.pdf",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/scanned_01.pdf",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/scanned_02.pdf",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/scanned_03.pdf",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/image_01.png",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/image_02.png",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/image_03.jpg",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/image_04.tiff",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/fixture_multisheet.xlsx",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/workbook_01.xlsx",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/workbook_02.xlsx",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/legacy_01.xls",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/rows_01.csv",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/rows_02.csv",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/valid/rows_03.csv",
+      "upload_status": 202,
+      "document_processing_status": "success",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "documents/invalid/empty.pdf",
+      "upload_status": 400,
+      "document_processing_status": null,
+      "errors": [],
+      "warnings": [],
+      "actual_http_upload_status": 400
+    },
+    {
+      "file": "documents/invalid/wrong_signature.png",
+      "upload_status": 415,
+      "document_processing_status": null,
+      "errors": [],
+      "warnings": [],
+      "actual_http_upload_status": 415
+    },
+    {
+      "file": "documents/invalid/unsupported.txt",
+      "upload_status": 415,
+      "document_processing_status": null,
+      "errors": [],
+      "warnings": [],
+      "actual_http_upload_status": 415
+    },
+    {
+      "file": "documents/invalid/corrupt.pdf",
+      "upload_status": 202,
+      "document_processing_status": "failed",
+      "errors": [],
+      "warnings": [],
+      "actual_http_upload_status": 202,
+      "actual_api_processing_status": "failed",
+      "actual_results_http_status": 409
+    },
+    {
+      "file": "documents/invalid/corrupt.xlsx",
+      "upload_status": 202,
+      "document_processing_status": "failed",
+      "errors": [],
+      "warnings": [],
+      "actual_http_upload_status": 202,
+      "actual_api_processing_status": "failed",
+      "actual_results_http_status": 409
+    }
+  ],
+  "comparison_groups": [
+    {
+      "id": "duplicate_pair",
+      "observed_codes": [
+        "DUPLICATE_INVOICE"
+      ],
+      "missing_expected_codes": []
+    },
+    {
+      "id": "cross_format_discrepancy",
+      "observed_codes": [
+        "CROSS_DOCUMENT_MISMATCH",
+        "DUPLICATE_INVOICE",
+        "TOTAL_MISMATCH"
+      ],
+      "missing_expected_codes": []
+    }
+  ],
+  "source_reference_checks": {
+    "documents_checked": 20,
+    "errors": 0,
+    "method": "Page and image frame numbers, workbook sheet names and CSV sheet names checked against files."
+  }
+}

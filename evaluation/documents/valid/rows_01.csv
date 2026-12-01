@@ -1,0 +1,11 @@
+INVOICE,
+Invoice Number,CSV-001
+Invoice Date,2026-10-15
+Supplier Name,CSV Supplier 1
+Customer Name,Harbor Retail
+Description,Quantity,Unit Price,Amount
+Consulting service,2,50.00,100.00
+Subtotal,100.00
+Tax,10.00
+Total,110.00
+Currency,USD
