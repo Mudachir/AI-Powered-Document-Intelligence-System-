@@ -180,6 +180,7 @@ class TemporaryDocumentRepository:
             return copy.model_copy(deep=True)
 
     def store_file(self, document_id: UUID, content: bytes) -> str:
+        from hashlib import sha256
         with self._lock:
             self._ensure_open()
             document_id = self._id(document_id)
@@ -191,6 +192,7 @@ class TemporaryDocumentRepository:
             with (self.directory / name).open("xb") as handle:
                 handle.write(content)
             self._documents[document_id].stored_file_reference = name
+            self._documents[document_id].content_hash = sha256(content).hexdigest()
             self._documents[document_id].updated_at = utc_now()
             return name
 

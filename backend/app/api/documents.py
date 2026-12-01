@@ -49,6 +49,7 @@ def search(
     status: JobStatus | None = None, validation_status: ValidationStatus | None = None,
     batch_id: UUID | None = None,
     mode: Literal["keyword", "semantic"] = "keyword",
+    deduplicate: bool = False,
     limit: Annotated[int | None, Query(ge=1, description="Page size; defaults to 20 with a maximum of 100 unless configured otherwise.")] = None,
     offset: Annotated[int, Query(ge=0, description="Number of matching documents to skip.")] = 0,
 ) -> SearchResponse:
@@ -58,7 +59,7 @@ def search(
         request.app.state.repository, q=q, file_type=file_type, status=status,
         validation_status=validation_status, batch_id=batch_id,
         limit=limit if limit is not None else config.default_search_page_size,
-        offset=offset, max_limit=config.max_search_page_size, mode=mode,
+        offset=offset, max_limit=config.max_search_page_size, mode=mode, deduplicate=deduplicate,
     )
 
 

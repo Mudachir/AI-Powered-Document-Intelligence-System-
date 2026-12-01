@@ -40,10 +40,12 @@ class Document(IdMixin, CreatedMixin, Base):
         CheckConstraint("status IN ('queued','processing','completed','partial_success','failed')", name="ck_documents_status"),
         Index("ix_documents_batch_created", "batch_id", "created_at"),
         Index("ix_documents_status_validation", "status", "validation_status"),
+        Index("ix_documents_content_hash", "content_hash"),
     )
     batch_id: Mapped[UUID] = mapped_column(ForeignKey("batches.id", ondelete="CASCADE"), nullable=False)
     original_filename: Mapped[str] = mapped_column(Text, nullable=False)
     stored_file_reference: Mapped[str | None] = mapped_column(Text)
+    content_hash: Mapped[str | None] = mapped_column(String(64))
     file_type: Mapped[str | None] = mapped_column(String(16))
     file_size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, server_default="queued")

@@ -653,6 +653,48 @@ def test_semantic_ranking_pagination_and_stale_exclusion(repository):
     assert query()[0] == 2 and query()[1][0].document_id == first.document_id
 
 
+def test_search_deduplicates_identical_files_before_pagination(repository):
+    first, first_job = make_document(repository)
+    duplicate, duplicate_job = make_document(repository)
+    duplicate.original_filename = "renamed.pdf"
+    repository.update_document(duplicate)
+    different = DocumentRecord(batch_id=uuid4(), original_filename="invoice.pdf",
+        file_type="pdf", file_size_bytes=6)
+    repository.create_document(different)
+    repository.store_file(different.document_id, b"%PDF-y")
+    different_job = ProcessingJob(batch_id=different.batch_id, document_ids=[different.document_id])
+    repository.create_job(different_job)
+    different = repository.get_document(different.document_id)
+    different.status = JobStatus.PROCESSING
+    different.processing_attempt = 1
+    repository.update_document(different)
+    for record, job in ((first, first_job), (duplicate, duplicate_job), (different, different_job)):
+        processed = DocumentResult(document_id=str(record.document_id), filename=record.original_filename,
+            file_type="pdf", status=ProcessingStatus.SUCCESS, metadata=DocumentMetadata(file_size_bytes=6),
+            pages=[PageResult(page_number=1, status=ProcessingStatus.SUCCESS, text="shared term")])
+        repository.store_processed(record.document_id, processed)
+        repository.update_batch([duplicate_result(record, "Supplier", str(record.document_id))], job)
+        index_document(repository, record.document_id, embed=lambda _: [1.0] + [0.0] * 767)
+    # Exercise the legacy-file backfill as well as new upload hashes.
+    with session_scope(repository.factory) as session:
+        session.get(models.Document, first.document_id).content_hash = None
+    filters = dict(file_type=None, status=None, validation_status=None, batch_id=None, limit=1)
+    for semantic in (False, True):
+        def search(offset, deduplicate=True):
+            if semantic:
+                return repository.semantic_search_page(vector=[1.0] + [0.0] * 767,
+                    offset=offset, deduplicate=deduplicate, **filters)
+            return repository.search_page(keyword="shared term", offset=offset,
+                deduplicate=deduplicate, **filters)
+        assert search(0, False)[0] == 3
+        total, page1 = search(0)
+        _, page2 = search(1)
+        assert total == 2
+        assert {page1[0].document_id, page2[0].document_id} == {first.document_id, different.document_id}
+        assert search(2)[1] == []
+        assert search(0, False)[0] == 3
+
+
 def test_failed_index_can_be_retried_without_affecting_keyword_search(repository, monkeypatch):
     import app.services.search_indexing as indexing
     record, job = make_document(repository)

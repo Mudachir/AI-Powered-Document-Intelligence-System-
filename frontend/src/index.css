@@ -157,6 +157,16 @@ button:focus-visible, input:focus-visible { outline: 3px solid #1767ed; outline-
 .search-filters label { flex: 1 1 180px; }
 .search-results header, .pagination { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
 .search-results header h2 { font-size: 18px; margin: 0; }
+.search-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.preview-dialog { position: fixed; z-index: 11; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(1500px, calc(100vw - 32px)); height: min(760px, calc(100dvh - 32px)); display: flex; flex-direction: column; background: #fff; border-radius: 8px; }
+.preview-body { flex: 1; min-height: 0; overflow: auto; padding: 0 24px 16px; font-size: 13px; }
+.preview-scroll { max-height: 100%; overflow: auto; }
+.preview-scroll table { min-width: 1700px; }
+.preview-scroll th { position: sticky; top: 0; z-index: 1; }
+.preview-scroll td { overflow-wrap: anywhere; }
+.preview-notice { color: #92400e; background: #fffbeb; padding: 8px 12px; margin-bottom: 12px; }
+.preview-notice p { margin: 0; }
+.preview-notice ul { margin: 6px 0; padding-left: 20px; }
 .search-results header span, .search-results > p, .pagination { color: var(--muted-foreground); font-size: 13px; }
 .search-results .results-scroll { margin-top: 16px; }
 .pagination { margin-top: 16px; justify-content: flex-end; }

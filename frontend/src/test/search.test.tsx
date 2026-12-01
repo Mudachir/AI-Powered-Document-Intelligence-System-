@@ -6,7 +6,8 @@ import { File as NodeFile } from 'node:buffer'
 import { http, HttpResponse } from 'msw'
 import App from '@/App'
 import { API_BASE_URL } from '@/api/client'
-import { correctDocument, searchDocuments, uploadDocuments } from '@/api/documents'
+import { correctDocument, getDocumentResults, searchDocuments, uploadDocuments } from '@/api/documents'
+import { previewCsv } from '@/features/documents/previewCsv'
 import { setMockDocumentResults, setMockDocumentStatus } from '@/mocks/handlers'
 import { server } from '@/mocks/server'
 import type { DocumentResultsResponse, ExtractedInvoice } from '@/types/api'
@@ -22,11 +23,52 @@ async function seed() {
 function mount() { const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } }); return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/documents']}><App /></MemoryRouter></QueryClientProvider>) }
 
 describe('document search', () => {
+  it('previews current page invoices and handles documents without results or line items', async () => {
+    const batch = await seed()
+    const result = await getDocumentResults(batch.documents[0].document_id)
+    result.extraction!.invoices[1].line_items = []
+    setMockDocumentResults(batch.documents[0].document_id, result)
+    const requested: string[] = []
+    const onRequest = ({ request }: { request: Request }) => { if (request.url.endsWith('/results')) requested.push(request.url) }
+    server.events.on('request:start', onRequest)
+    const user = userEvent.setup(); mount()
+    await screen.findByText('2 matching documents')
+    const trigger = screen.getByRole('button', { name: 'Table Preview' })
+    await user.click(trigger)
+    const dialog = screen.getByRole('dialog', { name: 'Invoice Data Preview' })
+    expect(await within(dialog).findByText('SECOND')).toBeInTheDocument()
+    expect(within(dialog).getByText(/Results unavailable for 1 document/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/beta.jpg/)).toBeInTheDocument()
+    expect(within(dialog).getAllByText('100.000000000000001').length).toBeGreaterThan(0)
+    expect(within(dialog).getByText('SECOND').closest('tr')).toHaveTextContent('—')
+    expect(requested.some(url => url.includes(batch.documents[1].document_id))).toBe(false)
+    server.events.removeListener('request:start', onRequest)
+    await user.click(within(dialog).getByRole('button', { name: 'Close table preview' }))
+    expect(trigger).toHaveFocus()
+  })
+  it('escapes CSV quotes, line breaks, commas and spreadsheet formulas', () => {
+    const csv = previewCsv([{ key: 'one', values: ['invoice, "one"\n.pdf', '=HYPERLINK("bad")', '-10.00', '', 'line\nbreak'] }])
+    expect(csv).toContain('"invoice, ""one""\n.pdf"')
+    expect(csv).toContain('"\'=HYPERLINK(""bad"")"')
+    expect(csv).toContain('"-10.00"')
+    expect(csv).toContain('"line\nbreak"')
+  })
+  it('reports a failed result request without hiding the preview', async () => {
+    await seed()
+    server.use(http.get(`${API_BASE_URL}/documents/:id/results`, () => HttpResponse.json({ error: { code: 'HTTP_409', message: 'Unavailable' } }, { status: 409 })))
+    const user = userEvent.setup(); mount()
+    await screen.findByText('2 matching documents')
+    await user.click(screen.getByRole('button', { name: 'Table Preview' }))
+    const dialog = screen.getByRole('dialog', { name: 'Invoice Data Preview' })
+    expect(await within(dialog).findByText(/Results unavailable for 2 documents/, {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Retry unavailable results' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Download CSV' })).toBeDisabled()
+  })
   it('submits semantic queries through the existing search endpoint', async () => {
     const requests: string[] = []
     server.use(http.get(`${API_BASE_URL}/documents/search`, ({ request }) => {
       const params = new URL(request.url).searchParams
-      requests.push(`${params.get('mode')}:${params.get('q')}`)
+      requests.push(`${params.get('mode')}:${params.get('q')}:${params.get('deduplicate')}`)
       return HttpResponse.json({ total: 0, limit: 20, offset: 0, documents: [] })
     }))
     const user = userEvent.setup(); mount()
@@ -34,7 +76,8 @@ describe('document search', () => {
     await user.selectOptions(screen.getByLabelText('Search mode'), 'semantic')
     expect(screen.getByText('Enter a query to search by meaning.')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Semantic search'), 'unpaid invoices{Enter}')
-    await waitFor(() => expect(requests).toContain('semantic:unpaid invoices'))
+    await waitFor(() => expect(requests).toContain('keyword:null:true'))
+    await waitFor(() => expect(requests).toContain('semantic:unpaid invoices:true'))
   })
   it('lists documents and searches invoice and supplier content with filters', async () => {
     await seed(); const user = userEvent.setup(); mount()
