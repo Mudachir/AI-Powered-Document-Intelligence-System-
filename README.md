@@ -1,14 +1,23 @@
 # AI-Powered Document Intelligence System
 
-DocIntel accepts PDFs, images, spreadsheets and CSV files, extracts invoices with Gemini, validates financial information, and supports review through a React interface. PostgreSQL stores document metadata, processing and correction history, validation results, approvals and search data. Original uploads are retained in a local directory.
+DocIntel processes documents, extracts and validates invoice data, and supports review through a React interface.
 
-Tasks 1–6 have working implementations. Formal labeled-dataset evaluation and deployment remain separate work. See [Database architecture and ER diagram](docs/database-architecture.md) for persistence, recovery and search details.
+## Functionality
+
+1. **Document processing:** Read PDFs, images, spreadsheets and CSV files, using OCR where needed.
+2. **Information extraction:** Extract invoice fields and line items with Gemini.
+3. **Validation:** Check financial values, duplicates and related documents.
+4. **Backend API:** Upload, monitor, review, correct and reprocess documents.
+5. **Database and search:** Persist records in PostgreSQL and support keyword and semantic search.
+6. **Frontend:** Upload documents, monitor processing, review invoices and search results.
+
+Formal **Task 7 evaluation** against a labeled dataset is pending. See [Database architecture and ER diagram](docs/database-architecture.md) for persistence and recovery details.
 
 ## Prerequisites
 
 - Windows with Git Bash, Python 3.11.9, Node.js and npm.
 - Docker Desktop with Compose. The database uses PostgreSQL 16 with pgvector, listening on `127.0.0.1:55432` by default.
-- Tesseract OCR installed and available on `PATH` for scanned PDFs and images. Native PDFs and spreadsheets do not require OCR.
+- Tesseract OCR installed and available on `PATH` for images and PDF pages that require OCR.
 - A Gemini API key for live extraction and semantic embeddings. Gemini calls can incur provider charges; never place credentials in frontend variables or source control.
 
 ## Setup and start (Windows Git Bash)
@@ -37,7 +46,7 @@ python -m alembic upgrade head
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-The API documentation is available at `http://127.0.0.1:8000/docs`, and the health endpoint at `http://127.0.0.1:8000/api/health`. PostgreSQL and original files must both remain available to retain and reprocess documents. `DOCUMENT_STORAGE_DIR` is interpreted relative to the backend process's working directory when set to a relative path; when omitted, the default is the repository's `uploads/documents` directory. Protect and back up that directory together with the PostgreSQL volume.
+API documentation is at `http://127.0.0.1:8000/docs`. Back up the PostgreSQL volume and original files together. A relative `DOCUMENT_STORAGE_DIR` is resolved from the backend process's working directory; when omitted, it defaults to the repository's `uploads/documents` directory.
 
 In a second Git Bash terminal:
 
@@ -57,11 +66,25 @@ VITE_API_PROXY_TARGET=http://127.0.0.1:8000
 
 Then run `npm run dev` and open the address printed by Vite. Set `VITE_ENABLE_MOCKS=true` for explicit development mocks. Mock mode does not fall back automatically after a live failure. The `/api` proxy is provided by the Vite development server; production hosting must route `/api` to FastAPI separately.
 
-## API and search
+## REST API
 
-The API provides upload, document status, results, corrections and individual invoice approval, explicit reprocessing, search, and health endpoints. Corrections and approval use `PATCH /api/documents/{document_id}/corrections` with the current revision. Financial review status is separate from processing status. Cross-batch duplicate matches are flagged for review; they are not rejected.
+| Method | Endpoint | Success | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/documents/upload` | 202 | Accept files for background processing. |
+| GET | `/api/documents/search` | 200 | Search and filter registered documents. |
+| GET | `/api/documents/{document_id}/status` | 200 | Get processing status. |
+| GET | `/api/documents/{document_id}/results` | 200 | Get available extraction, validation and history. |
+| PATCH | `/api/documents/{document_id}/corrections` | 200 | Correct or approve an invoice using the current revision. |
+| POST | `/api/documents/{document_id}/reprocess` | 202 | Queue an eligible document for another attempt. |
+| GET | `/api/health` | 200 | Check API responsiveness. |
 
-`GET /api/documents/search` defaults to keyword mode and accepts `mode=semantic` with a nonblank `q`. Semantic search embeds the query using `gemini-embedding-001` at 768 dimensions, ranks compatible current chunks by cosine distance, and returns distinct documents. Results cover successfully indexed documents; unavailable, stale or failed indexes are excluded. Embedding failures do not make keyword search or document processing fail. Source document and invoice text is sent to Gemini for semantic indexing when enabled.
+Processing status and financial review status are separate. Cross-batch duplicates are flagged for review, not rejected.
+
+## Search
+
+`GET /api/documents/search` defaults to case-insensitive keyword substring matching. `mode=semantic` requires a nonblank `q` and ranks distinct documents by cosine distance using 768-dimensional `gemini-embedding-001` vectors. Only current, successfully indexed chunks are included. Both modes support file type, processing status, validation status and batch filters; `limit` and `offset` provide pagination (default limit 20, maximum 100 with the default configuration).
+
+Embedding failures do not interrupt processing or keyword search. Semantic indexing sends source document and invoice text to Gemini.
 
 Automatic indexing runs after processing and corrections and scans eligible prior documents at startup. Set `SEMANTIC_INDEXING_ENABLED=false` in the backend environment to disable that background work. To retry eligible stale or failed indexes explicitly, run from the repository root after activating the virtual environment and sourcing the local environment:
 
