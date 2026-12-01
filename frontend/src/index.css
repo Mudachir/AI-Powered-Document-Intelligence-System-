@@ -60,7 +60,7 @@ a:focus-visible { outline: 3px solid #1767ed; outline-offset: 3px; border-radius
 .button.secondary { color: #315bc5; background: #fff; border-color: #cbd5e1; }
 .button:disabled, .icon-button:disabled { opacity: .5; cursor: not-allowed; }
 button:focus-visible, input:focus-visible { outline: 3px solid #1767ed; outline-offset: 2px; }
-.summary-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #fff; border: 1px solid var(--border); border-radius: 7px; margin-bottom: 24px; }
+.summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #fff; border: 1px solid var(--border); border-radius: 7px; margin-bottom: 24px; }
 .summary-item { padding: 17px; min-width: 0; display: flex; flex-direction: column; gap: 8px; border-right: 1px solid var(--border); }
 .summary-item:last-child { border-right: 0; }
 .metric-label { color: var(--muted-foreground); font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
